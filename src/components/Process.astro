@@ -100,7 +100,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
     align-content: center;
     gap: 16px;
     min-height: 62vh;
-    padding-block: 48px;
+    /* aire interno: el texto no queda pegado al borde del fondo del efecto */
+    padding: 48px 32px;
     border-top: 1px solid var(--linea);
     transition: opacity 0.4s var(--ease-out);
   }
@@ -178,7 +179,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
     .step {
       min-height: 0;
-      padding-block: 36px;
+      padding: 36px 24px;
     }
 
     :global(html.js) .step {

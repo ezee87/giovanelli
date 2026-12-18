@@ -56,9 +56,13 @@ const linkAfter = linkAfterRaw.replace('↗', '').trim();
         data-cursor="link"
         data-testimonials-badge
       >
-        <span class="testimonials__badge-small t-mono">{linkBefore.trim()}</span>{' '}
-        <span class="testimonials__badge-num">{WORKANA.reviews}</span>{' '}
-        <span class="testimonials__badge-small t-mono">{linkAfter} <span class="testimonials__badge-arrow">↗</span></span>{' '}
+        <span class="testimonials__badge-circle">
+          <span class="testimonials__badge-small t-mono">{linkBefore.trim()}</span>{' '}
+          <span class="testimonials__badge-num">{WORKANA.reviews}</span>{' '}
+          <span class="testimonials__badge-small t-mono">{linkAfter} <span class="testimonials__badge-arrow">↗</span></span>
+        </span>
+        {/* Celular: píldora a todo el ancho con el texto en una línea */}
+        <span class="testimonials__badge-pill t-mono">( {TESTIMONIALS_TEXT.link.replace('{n}', String(WORKANA.reviews))} )</span>{' '}
         <span class="visually-hidden">(abre en una pestaña nueva)</span>
       </a>
     </div>
@@ -179,6 +183,14 @@ const linkAfter = linkAfterRaw.replace('↗', '').trim();
     outline-offset: 4px;
   }
 
+  .testimonials__badge-circle {
+    display: contents;
+  }
+
+  .testimonials__badge-pill {
+    display: none;
+  }
+
   .testimonials__badge-arrow {
     display: inline-block;
     transition: transform 0.4s var(--ease-out);
@@ -233,10 +245,15 @@ const linkAfter = linkAfterRaw.replace('↗', '').trim();
   }
 
   @media (max-width: 767px) {
+    /* Junto con el final de Sobre mí, a lo sumo 80 px entre las estadísticas y el título */
+    .testimonials {
+      padding-top: 40px;
+    }
+
     .testimonials__row {
+      --gap-t: 16px;
       flex-direction: column;
       align-items: stretch;
-      --badge: 132px;
     }
 
     .testimonials__row:not(.is-strip) .testimonials__list {
@@ -244,8 +261,29 @@ const linkAfter = linkAfterRaw.replace('↗', '').trim();
       align-items: stretch;
     }
 
+    /* El círculo pasa a ser una píldora tomate a todo el ancho */
     .testimonials__badge {
-      align-self: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: auto;
+      min-height: 56px;
+      padding: 14px 12px;
+      border-radius: var(--radius-pill);
+    }
+
+    .testimonials__badge-circle {
+      display: none;
+    }
+
+    .testimonials__badge-pill {
+      display: block;
+      font-size: clamp(11px, 3.25vw, 13px);
+      letter-spacing: -0.02em;
+      line-height: 1.35;
+      text-align: center;
+      text-wrap: balance;
     }
 
     .testimonials__row:not(.is-strip) .testimonials__item:first-child .testimonial {

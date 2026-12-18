@@ -135,18 +135,25 @@ function initAbout(): void {
     // Texto por palabras con scrub -----------------------------------------------
     let split: SplitText | null = null;
     if (body) {
-      split = SplitText.create(body.querySelectorAll('p'), { type: 'words', wordsClass: 'about-word', aria: 'none' });
-      gsap.fromTo(
-        split.words,
-        { color: readColor('humo-oscuro'), opacity: 0.28 },
-        {
-          color: readColor('tinta'),
-          opacity: 1,
-          ease: 'none',
-          stagger: 0.1,
+      const paragraphs = [...body.querySelectorAll<HTMLElement>('p')];
+      // Solo los espacios comunes separan palabras: "27\u00a0años" queda junto (no se corta en dos filas)
+      split = SplitText.create(paragraphs, { type: 'words', wordsClass: 'about-word', aria: 'none', reduceWhiteSpace: false, wordDelimiter: ' ' });
+      const from = { color: readColor('humo-oscuro'), opacity: 0.28 };
+      const to = { color: readColor('tinta'), opacity: 1, ease: 'none', stagger: 0.1 };
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        // Celular: cada párrafo se termina de iluminar cuando su final llega al centro de la pantalla
+        paragraphs.forEach((p) => {
+          gsap.fromTo(p.querySelectorAll('.about-word'), from, {
+            ...to,
+            scrollTrigger: { trigger: p, start: 'top 85%', end: 'bottom 50%', scrub: true },
+          });
+        });
+      } else {
+        gsap.fromTo(split.words, from, {
+          ...to,
           scrollTrigger: { trigger: body, start: 'top 75%', end: 'bottom 60%', scrub: true },
-        },
-      );
+        });
+      }
     }
 
     // Contadores ------------------------------------------------------------------

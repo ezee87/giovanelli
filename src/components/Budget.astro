@@ -285,6 +285,15 @@ const choices: Record<Choice['id'], Choice> = {
                 ))
               }
             </ol>
+            {/* Celular: las dos acciones del ticket, en la columna, debajo de "qué pasa ahora" */}
+            <div class="done__actions">
+              <a class="btn btn--send" href="#presupuesto" data-send aria-disabled="true">
+                <span class="btn__swap"><span data-send-text>{btn('faltan 7 pasos')}</span><span aria-hidden="true" data-send-text>{btn('faltan 7 pasos')}</span></span>
+              </a>
+              <a class="btn btn--talk" href="#contacto" data-talk>
+                <span class="btn__swap"><span>{btn(BUDGET_TEXT.talkButton)}</span><span aria-hidden="true">{btn(BUDGET_TEXT.talkButton)}</span></span>
+              </a>
+            </div>
             <button class="done__edit t-mono" type="button" data-edit>{btn(WIZARD.edit)}</button>
           </div>
         </div>
@@ -293,6 +302,15 @@ const choices: Record<Choice['id'], Choice> = {
           <button class="wiz-btn t-mono" type="button" data-back hidden>{btn(WIZARD.back)}</button>
           <button class="wiz-btn wiz-btn--next t-mono" type="button" data-next hidden>{btn(WIZARD.next)}</button>
         </div>
+
+      {/* Móvil y tablet: barra con el total (sticky al pie del paso a paso), abre el ticket como hoja */}
+      <div class="budget-bar" data-budget-bar inert>
+        <p class="budget-bar__total">
+          <span class="t-mono budget-bar__label">total estimado <span data-bar-from>desde</span></span>
+          <span class="budget-bar__value" data-bar-total>{usd(start)}</span>
+        </p>
+        <button class="budget-bar__go t-mono" type="button" data-ticket-open aria-controls="presupuesto-ticket" aria-expanded="false">( ver detalle )</button>
+      </div>
       </div>
 
       {/* Ticket ------------------------------------------------------------------------ */}
@@ -327,7 +345,10 @@ const choices: Record<Choice['id'], Choice> = {
           <div class="ticket__cut" aria-hidden="true"></div>
 
           <div class="ticket__total">
-            <p class="ticket__label">total estimado, sin impuestos</p>
+            <div class="ticket__total-head">
+              <p class="ticket__label">total estimado, sin impuestos</p>
+              <span class="ticket__stamp" aria-hidden="true" data-stamp>[ listo ]</span>
+            </div>
             <p class="ticket__sum" aria-hidden="true">
               <span class="ticket__from" data-total-from>desde</span>
               <span class="roll" data-roll="total">{formatUSD(start)}</span>
@@ -339,7 +360,6 @@ const choices: Record<Choice['id'], Choice> = {
               <span class="ticket__save">vos ahorrás <span data-savings>{usd(initial.savings)}</span></span>
             </p>
             <p class="ticket__days" data-days>entrega según el tipo de sitio</p>
-            <span class="ticket__stamp" aria-hidden="true" data-stamp>[ listo ]</span>
           </div>
 
           <div class="ticket__maint">
@@ -368,13 +388,13 @@ const choices: Record<Choice['id'], Choice> = {
     </div>
 
     {/* Siempre incluido ------------------------------------------------------------------ */}
-    <div class="included">
+    <div class="included" data-included>
       <h3 class="included__title">{ALWAYS_INCLUDED.title}</h3>
       <ul class="included__list">
         {
           ALWAYS_INCLUDED.items.map((item) => (
             <li>
-              <span class="included__mark t-mono" aria-hidden="true">( <span class="included__plus">+</span> )</span>
+              <span class="included__mark t-mono" aria-hidden="true">( <span class="included__plus" data-included-mark>+</span> )</span>
               <span>{item}</span>
             </li>
           ))
@@ -383,14 +403,6 @@ const choices: Record<Choice['id'], Choice> = {
     </div>
   </div>
 
-  {/* Móvil: barra fija con el total, abre el ticket como hoja ------------------------------- */}
-  <div class="budget-bar" data-budget-bar inert>
-    <p class="budget-bar__total">
-      <span class="t-mono budget-bar__label">total estimado <span data-bar-from>desde</span></span>
-      <span class="budget-bar__value" data-bar-total>{usd(start)}</span>
-    </p>
-    <button class="budget-bar__go t-mono" type="button" data-ticket-open aria-controls="presupuesto-ticket" aria-expanded="false">( ver detalle )</button>
-  </div>
   <div class="budget-scrim" data-ticket-scrim hidden></div>
 
   {/* Mantenimiento ------------------------------------------------------------------------------ */}
@@ -969,6 +981,10 @@ const choices: Record<Choice['id'], Choice> = {
     color: var(--tomate);
   }
 
+  .done__actions {
+    display: none;
+  }
+
   .done__edit {
     min-height: 32px;
     margin-top: clamp(4px, 1.5svh, 16px);
@@ -1228,7 +1244,7 @@ const choices: Record<Choice['id'], Choice> = {
     gap: 10px;
     margin-block: 4px 6px;
     font-family: var(--font-sans);
-    font-size: clamp(56px, min(8vw, 15cqh), 128px);
+    font-size: clamp(56px, min(8vw, 13cqh), 128px);
     font-weight: 800;
     letter-spacing: -0.045em;
     line-height: 0.92;
@@ -1262,17 +1278,27 @@ const choices: Record<Choice['id'], Choice> = {
   }
 
   /* Sello "[ listo ]": cae una vez al completar */
+  /* "total estimado" y el sello en la misma fila; el sello va en flujo (reserva su alto),
+     así nunca pisa el total ni "USD", tenga 3 o 4 cifras */
+  .ticket__total-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px; /* el sello girado sobresale ~2 px: quedan ≥ 12 px libres sobre el número */
+  }
+
   .ticket__stamp {
-    position: absolute;
-    top: 6px;
-    right: -4px;
-    padding: 6px 12px;
+    flex: none;
+    margin-right: 4px;
+    padding: 1px 8px;
     border: 2px solid var(--tomate);
     border-radius: 6px;
     color: var(--tomate);
-    font-size: 17px;
+    font-size: 13px;
+    line-height: 1.25;
     letter-spacing: 0.04em;
-    rotate: -12deg;
+    rotate: -4deg;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -1750,7 +1776,7 @@ const choices: Record<Choice['id'], Choice> = {
     }
 
     .ticket__sum {
-      font-size: clamp(48px, min(8vw, 13cqh), 128px);
+      font-size: clamp(44px, min(8vw, 10cqh), 128px);
     }
 
     .ticket__actions .btn {
@@ -1783,8 +1809,7 @@ const choices: Record<Choice['id'], Choice> = {
     }
 
     .wizard {
-      /* que la barra fija no tape los botones del paso */
-      margin-bottom: 8px;
+      margin-bottom: 0;
     }
 
     .ticket-wrap {
@@ -1859,12 +1884,16 @@ const choices: Record<Choice['id'], Choice> = {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    /* Barra del total: sticky al pie del paso a paso. Ocupa su lugar en el flujo (al final del
+       paso a paso), así nunca tapa opciones ni botones al llegar al final; mientras se responde
+       acompaña pegada abajo, y al salir del paso a paso se va con él. */
     .budget-bar {
-      position: fixed;
-      left: 10px;
-      right: 10px;
+      position: sticky;
       bottom: calc(10px + env(safe-area-inset-bottom));
       z-index: var(--z-backdrop);
+      grid-column: 1 / -1;
+      grid-row: 4;
+      margin-top: 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1874,19 +1903,13 @@ const choices: Record<Choice['id'], Choice> = {
       border-radius: var(--radius-nav);
       background: var(--tinta);
       color: var(--hueso);
-      visibility: hidden;
-      transform: translateY(calc(100% + 20px));
-      transition:
-        transform 0.5s var(--ease-out),
-        visibility 0s linear 0.5s;
+      transition: opacity 0.3s var(--ease-out);
     }
 
-    .budget-bar.is-visible {
-      visibility: visible;
-      transform: translateY(0);
-      transition:
-        transform 0.5s var(--ease-out),
-        visibility 0s;
+    /* Con el ticket abierto como hoja, la barra se aparta */
+    .budget-bar:not(.is-visible) {
+      opacity: 0;
+      visibility: hidden;
     }
 
     .budget-bar__total {
@@ -1973,31 +1996,22 @@ const choices: Record<Choice['id'], Choice> = {
       padding: 14px 16px;
     }
 
-    /* Tipo compacto: nombre y precio en una fila */
+    /* Paso 1: nombre arriba; en la fila siguiente el precio actual y el tachado; la descripción
+       a todo el ancho */
     .card--type {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 6px 12px;
-    }
-
-    .card--type .card__head,
-    .card--type .card__text,
-    .card--type .card__days {
-      grid-column: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .card--type .card__price {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      justify-items: end;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
     }
 
-    .card--type .card__text {
-      grid-row: 2;
-    }
-
-    .card--type .card__days {
-      grid-column: 1 / -1;
+    .card--type .card__regular {
+      order: 1;
     }
 
     .card__now {
@@ -2015,14 +2029,110 @@ const choices: Record<Choice['id'], Choice> = {
       animation: maint-sheet 0.45s var(--ease-out);
     }
 
+    /* Los dos botones de la hoja, a todo el ancho */
+    .maint__actions {
+      flex-direction: column;
+    }
+
+    .maint__actions .btn {
+      width: 100%;
+    }
+
+    /* Oferta compacta: "[ oferta de Navidad ] ( quedan N días )" en una fila y el texto debajo */
+    .offer {
+      grid-template-columns: auto auto;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding: 10px 14px;
+    }
+
+    .offer__tag {
+      grid-row: 1;
+      grid-column: 1;
+    }
+
+    .offer__days {
+      grid-row: 1;
+      grid-column: 2;
+      justify-self: end;
+    }
+
+    .offer__text {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+
+    /* "Listo": sin Atrás / Siguiente, la botonera no reserva lugar; así de "( Editar respuestas )"
+       a la barra queda la misma distancia que de los botones a la barra en los otros pasos */
+    .wizard__nav:not(:has(> :not([hidden]))) {
+      display: none;
+    }
+
+    /* "Listo": las acciones del ticket, apiladas a todo el ancho */
+    .done__actions {
+      display: grid;
+      gap: 10px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .done__actions .btn {
+      width: 100%;
+      height: 52px;
+    }
+
+    .done__actions .btn--talk {
+      --btn-fg: var(--tinta);
+      --btn-bg-hover: var(--tinta);
+      --btn-fg-hover: var(--hueso);
+    }
+
     @keyframes maint-sheet {
       from {
         transform: translateY(100%);
       }
     }
 
+    /* Siempre incluido: pegado al paso a paso (32 px). Un solo bloque con borde y divisores finos
+       sobre hueso; al entrar cada fila, "( + )" pasa a "( ✓ )" en tomate (src/scripts/budget.ts). */
+    .budget__fit {
+      padding-bottom: 0;
+    }
+
+    .included {
+      margin-top: 32px;
+    }
+
     .included__list {
       grid-template-columns: 1fr;
+      gap: 0;
+      border: 1px solid var(--linea-oscura);
+      border-radius: 8px;
+    }
+
+    .included__list li {
+      padding: 16px;
+      border-radius: 0;
+      background: transparent;
+      color: var(--tinta);
+    }
+
+    .included__list li + li {
+      border-top: 1px solid var(--linea-oscura);
+    }
+
+    .included__mark {
+      color: var(--humo-oscuro);
+      transition: color 0.35s var(--ease-out);
+    }
+
+    .included__plus {
+      min-width: 1ch;
+      text-align: center;
+    }
+
+    .included__list li.is-checked .included__mark {
+      color: var(--tomate);
     }
   }
 

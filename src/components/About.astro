@@ -4,17 +4,35 @@
  * tomate, alineados por la base con huecos iguales). La alta es mi foto (cara y busto); la baja,
  * color hueso, tiene un texto mono que se escribe solo en bucle ("> empecé a los 13", "> no paré").
  * La composición arranca a la altura del título y queda sticky mientras avanza el texto, que se
- * ilumina palabra por palabra con el scroll. Debajo, tres métricas iguales y centradas, con
- * separadores verticales (la primera, la calificación en Workana, con sus estrellas).
+ * ilumina palabra por palabra con el scroll. Debajo, en escritorio, tres métricas iguales y
+ * centradas, con separadores verticales (la primera, la calificación en Workana, con sus
+ * estrellas); en celular, las mismas cifras como una frase con destacados en píldora.
  * Animación en src/scripts/about.ts.
  */
 import Stars from './Stars.astro';
 import { ABOUT } from '../data/site';
 import { WORKANA } from '../data/workana';
+import { TYPES } from '../data/budget';
 
 const { working } = ABOUT.photos;
 const { metrics, typing, typingLabel } = ABOUT;
 const ratingText = Number.isInteger(WORKANA.rating) ? String(WORKANA.rating) : String(WORKANA.rating).replace('.', ',');
+const [daysMin, daysMax] = TYPES.landing.days;
+
+/* Frase de celular: cada oración se parte en texto y destacados ({clave}) */
+const highlights: Record<string, { text: string; tone: 'tomate' | 'hueso' }> = {
+  rating: { text: `${ratingText}/5`, tone: 'tomate' },
+  years: { text: `${metrics.years.value} años`, tone: 'hueso' },
+  days: { text: `${daysMin} a ${daysMax} días`, tone: 'hueso' },
+};
+const plain: Record<string, string> = { reviews: String(WORKANA.reviews) };
+const sentences = ABOUT.phrase.map((sentence) =>
+  sentence.split(/(\{\w+\})/).filter(Boolean).map((part) => {
+    const key = part.match(/^\{(\w+)\}$/)?.[1];
+    if (key && highlights[key]) return { ...highlights[key], key };
+    return { text: key && key in plain ? plain[key] : part };
+  }),
+);
 ---
 
 <section id="sobre-mi" class="about section" data-bg="salvia" data-fg="tinta" aria-labelledby="sobre-mi-title">
@@ -79,9 +97,12 @@ const ratingText = Number.isInteger(WORKANA.rating) ? String(WORKANA.rating) : S
           </dd>
         </div>
         <div class="about__stat">
-          <dt class="about__label t-mono">{metrics.repeatLabel}</dt>
+          <dt class="about__label t-mono">{metrics.daysLabel}</dt>
           <dd class="about__value">
-            <span class="about__num"><span data-count={WORKANA.repeatClients}>{WORKANA.repeatClients}</span></span>
+            <span class="about__num">
+              <span aria-hidden="true">{daysMin}–{daysMax}</span>
+              <span class="visually-hidden">{daysMin} a {daysMax}</span>
+            </span>
           </dd>
         </div>
         <div class="about__stat">
@@ -93,6 +114,28 @@ const ratingText = Number.isInteger(WORKANA.rating) ? String(WORKANA.rating) : S
           </dd>
         </div>
       </dl>
+
+      {/* Celular: las métricas como frase (sin conteo animado) */}
+      <div class="about__phrase-wrap">
+        <p class="about__phrase">
+          {
+            sentences.map((parts) => (
+              <span class="about__sentence">
+                {parts.map((part) =>
+                  'tone' in part ? <strong class:list={['about__hl', `about__hl--${part.tone}`]}>{part.text}</strong> : part.text,
+                )}
+              </span>
+            ))
+          }
+        </p>
+        <a class="btn about__cta t-mono" href={WORKANA.url} target="_blank" rel="noopener noreferrer">
+          <span class="btn__swap">
+            <span>( {ABOUT.phraseLink} ↗ )</span>
+            <span aria-hidden="true">( {ABOUT.phraseLink} ↗ )</span>
+          </span>
+          <span class="visually-hidden">(abre en una pestaña nueva)</span>
+        </a>
+      </div>
     </div>
   </div>
 </section>
@@ -298,6 +341,51 @@ const ratingText = Number.isInteger(WORKANA.rating) ? String(WORKANA.rating) : S
     color: var(--tomate);
   }
 
+  /* Frase de celular ---------------------------------------------------------------
+     Una oración por línea; los destacados son píldoras que no se parten. Con interlineado
+     1.4 y sin padding vertical, las píldoras de una línea no tocan las de la siguiente. */
+  .about__phrase-wrap {
+    display: none;
+  }
+
+  .about__phrase {
+    font-size: 23px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    color: var(--tinta);
+    text-wrap: pretty;
+  }
+
+  .about__sentence {
+    display: block;
+  }
+
+  .about__hl {
+    padding: 0 0.28em;
+    border-radius: var(--radius-pill);
+    font-weight: 800;
+    white-space: nowrap;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .about__hl--tomate {
+    background: var(--tomate);
+  }
+
+  .about__hl--hueso {
+    background: var(--hueso);
+  }
+
+  .about__cta {
+    --btn-fg: var(--tinta);
+    --btn-fg-hover: var(--hueso);
+    --btn-bg-hover: var(--tinta);
+    margin-top: 28px;
+    font-size: 13px;
+  }
+
   .about__link {
     color: var(--tinta);
     text-decoration: none;
@@ -310,15 +398,43 @@ const ratingText = Number.isInteger(WORKANA.rating) ? String(WORKANA.rating) : S
     }
   }
 
-  /* Móvil: fotos arriba en fila (sin sticky), después el texto ---------------------- */
+  /* Móvil: título → texto → fotos con forma de logo → estadísticas --------------------
+     .about__text se disuelve (display: contents) para intercalar las fotos entre el texto y
+     las estadísticas sin duplicar marcado. */
   @media (max-width: 767px) {
-    .about__comp-wrap,
+    /* Con el padding superior de Testimonios: a lo sumo 80 px hasta su título */
+    .about {
+      padding-bottom: 32px;
+    }
+
     .about__text {
+      display: contents;
+    }
+
+    .about__title,
+    .about__body,
+    .about__comp-wrap,
+    .about__stats {
       grid-column: 1 / -1;
     }
 
+    .about__title {
+      order: 1;
+      margin-bottom: 4px;
+    }
+
+    .about__body {
+      order: 2;
+    }
+
     .about__comp-wrap {
+      order: 3;
       position: static;
+      margin-top: 40px;
+    }
+
+    .about__stats {
+      order: 4;
     }
 
     /* La pastilla alta mide como mucho 38svh */
@@ -326,30 +442,16 @@ const ratingText = Number.isInteger(WORKANA.rating) ? String(WORKANA.rating) : S
       --w: min(calc(38svh / 2.364), calc(100cqi / 3.16));
     }
 
-    .about__text {
-      margin-top: 40px;
-    }
-
-    .about__title {
-      margin-bottom: 28px;
-    }
-
-    /* Las tres siguen en una fila, compactas y centradas */
+    /* Las métricas se reemplazan por la frase */
     .about__stats {
+      display: none;
+    }
+
+    .about__phrase-wrap {
+      display: block;
+      order: 4;
+      grid-column: 1 / -1;
       margin-top: 40px;
-      padding-top: 18px;
-    }
-
-    .about__stat {
-      padding-inline: 6px;
-    }
-
-    .about__num {
-      font-size: clamp(34px, 10vw, 44px);
-    }
-
-    .about__label {
-      font-size: 11px;
     }
   }
 </style>

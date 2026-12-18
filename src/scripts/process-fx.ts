@@ -1,5 +1,9 @@
 /**
- * Proceso: efecto de fondo al pasar el mouse por un paso (solo mouse, sin reduced-motion, con WebGL).
+ * Proceso: efecto de fondo en los pasos (sin reduced-motion, con WebGL).
+ * - Con mouse: se enciende en el paso que tiene el puntero (como se describe abajo).
+ * - Táctil: se enciende en el paso que está en el centro de la pantalla, uno solo a la vez; el
+ *   remolino se mueve solo y, al tocar el paso, va hacia el dedo y el efecto vuelve a abrirse
+ *   desde ahí. Al soltar, después de un momento, sigue moviéndose solo.
  *
  * Un único canvas WebGL se mueve al paso que tiene el puntero y dibuja un "líquido" con
  * células/moléculas: ruido fractal deformado sobre sí mismo (domain warping) + un patrón de
@@ -197,7 +201,7 @@ function initProcessFx(): void {
   if (!steps.length) return;
 
   const mm = gsap.matchMedia();
-  mm.add(`(hover: hover) and (pointer: fine) and ${QUERY_MOTION}`, () => {
+  const setup = (touchMode: boolean) => {
     const canvas = document.createElement('canvas');
     canvas.className = 'step__fx';
     canvas.setAttribute('aria-hidden', 'true');
@@ -241,6 +245,10 @@ function initProcessFx(): void {
     gl.uniform1f(u('u_lens'), FX.lens);
 
     const state = { amt: 0 };
+    /** Táctil: el dedo está apoyado (mientras tanto el remolino lo sigue a él). */
+    let touching = false;
+    let releaseTimer = 0;
+    let phase = 0;
     let host: HTMLElement | null = null;
     let raf = 0;
     let dpr = 1;
@@ -250,7 +258,7 @@ function initProcessFx(): void {
 
     const size = () => {
       if (!host) return;
-      dpr = Math.min(window.devicePixelRatio || 1, FX.maxDpr);
+      dpr = Math.min(window.devicePixelRatio || 1, touchMode ? 1 : FX.maxDpr);
       const w = Math.max(1, Math.round(host.clientWidth * dpr));
       const h = Math.max(1, Math.round(host.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) {
@@ -263,6 +271,12 @@ function initProcessFx(): void {
     const frame = (now: number) => {
       raf = 0;
       if (!host) return;
+      // Táctil y sin dedo: el remolino recorre el paso solo (una curva lenta, distinta en cada paso)
+      if (touchMode && !touching) {
+        const t = now / 1000;
+        mouse.tx = host.clientWidth * (0.5 + 0.36 * Math.sin(t * 0.5 + phase));
+        mouse.ty = host.clientHeight * (0.5 + 0.3 * Math.sin(t * 0.77 + phase * 1.7));
+      }
       mouse.x += (mouse.tx - mouse.x) * FX.follow;
       mouse.y += (mouse.ty - mouse.y) * FX.follow;
       gl.uniform2f(U.res, canvas.width, canvas.height);
@@ -315,6 +329,7 @@ function initProcessFx(): void {
         state.amt = 0;
         start = performance.now() - Math.random() * 20000; // cada paso arranca en otro punto del líquido
         const index = steps.indexOf(step);
+        phase = index * 1.9;
         gl.uniform1f(U.seed, index * 7.31);
         const [a, b, m] = PALETTES[index % PALETTES.length]!;
         gl.uniform3f(U.colA, ...a);
@@ -380,17 +395,92 @@ function initProcessFx(): void {
       sync();
     };
 
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    document.addEventListener('pointerout', onPointerOut);
-    window.addEventListener('scroll', syncSoon, { passive: true });
-    const listeners = [
-      () => {
+    const listeners: (() => void)[] = [];
+    if (!touchMode) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      document.addEventListener('pointerout', onPointerOut);
+      window.addEventListener('scroll', syncSoon, { passive: true });
+      listeners.push(() => {
         window.removeEventListener('pointermove', onPointerMove);
         document.removeEventListener('pointerout', onPointerOut);
         window.removeEventListener('scroll', syncSoon);
         cancelAnimationFrame(pending);
-      },
-    ];
+      });
+    } else {
+      /* Táctil: el paso activo es el que cruza el centro de la pantalla (uno solo a la vez) */
+      const centerStep = (): HTMLElement | null => {
+        const mid = window.innerHeight / 2;
+        for (const step of steps) {
+          const r = step.getBoundingClientRect();
+          if (r.top <= mid && r.bottom >= mid) return step;
+        }
+        return null;
+      };
+      const syncCenter = () => {
+        const step = centerStep();
+        if (step === current) return;
+        if (current) onLeave(current);
+        current = step;
+        if (!step) return;
+        // se abre desde el centro del paso
+        const r = step.getBoundingClientRect();
+        pointer.x = r.left + r.width / 2;
+        pointer.y = r.top + r.height / 2;
+        touching = false;
+        onEnter(step);
+      };
+      let pendingCenter = 0;
+      const syncCenterSoon = () => {
+        if (!pendingCenter) pendingCenter = requestAnimationFrame(() => {
+          pendingCenter = 0;
+          syncCenter();
+        });
+      };
+      // Al tocar el paso encendido: el remolino va al dedo y el efecto se vuelve a abrir desde ahí
+      const toFinger = (event: TouchEvent, burst: boolean) => {
+        const step = event.currentTarget as HTMLElement;
+        const t = event.touches[0];
+        if (step !== host || !t) return;
+        const r = step.getBoundingClientRect();
+        mouse.tx = t.clientX - r.left;
+        mouse.ty = t.clientY - r.top;
+        touching = true;
+        window.clearTimeout(releaseTimer);
+        if (burst) {
+          enter.x = mouse.tx;
+          enter.y = mouse.ty;
+          gsap.fromTo(state, { amt: Math.min(state.amt, 0.45) }, { amt: 1, duration: 1.1, ease: 'power3.out', overwrite: true });
+          run();
+        }
+      };
+      const onTouchStart = (event: TouchEvent) => toFinger(event, true);
+      const onTouchMove = (event: TouchEvent) => toFinger(event, false);
+      const onTouchEnd = () => {
+        window.clearTimeout(releaseTimer);
+        releaseTimer = window.setTimeout(() => (touching = false), 900);
+      };
+      steps.forEach((step) => {
+        step.addEventListener('touchstart', onTouchStart, { passive: true });
+        step.addEventListener('touchmove', onTouchMove, { passive: true });
+        step.addEventListener('touchend', onTouchEnd, { passive: true });
+        step.addEventListener('touchcancel', onTouchEnd, { passive: true });
+      });
+      window.addEventListener('scroll', syncCenterSoon, { passive: true });
+      window.addEventListener('resize', syncCenterSoon);
+      syncCenter();
+      listeners.push(() => {
+        steps.forEach((step) => {
+          step.removeEventListener('touchstart', onTouchStart);
+          step.removeEventListener('touchmove', onTouchMove);
+          step.removeEventListener('touchend', onTouchEnd);
+          step.removeEventListener('touchcancel', onTouchEnd);
+        });
+        window.removeEventListener('scroll', syncCenterSoon);
+        window.removeEventListener('resize', syncCenterSoon);
+        cancelAnimationFrame(pendingCenter);
+        window.clearTimeout(releaseTimer);
+      });
+    }
 
     const ro = new ResizeObserver(size);
     steps.forEach((step) => ro.observe(step));
@@ -402,7 +492,9 @@ function initProcessFx(): void {
       detach();
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
-  });
+  };
+  mm.add(`(hover: hover) and (pointer: fine) and ${QUERY_MOTION}`, () => setup(false));
+  mm.add(`(hover: none) and ${QUERY_MOTION}`, () => setup(true));
 }
 
 initProcessFx();

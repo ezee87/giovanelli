@@ -11,6 +11,7 @@
  *   a una recarga. Al enviar: comentario + resumen completo. "( quitar )" lo saca.
  */
 import { gsap, prefersReducedMotion, scrollToTarget } from './motion';
+import { nb } from './typo';
 import { CONTACT_TEXT, whatsappLink } from '../data/site';
 import { ATTACH_EVENT, ATTACH_KEY, UPDATE_EVENT, type BudgetAttachment } from './budget-link';
 import { composeMessage, messageRequired } from './contact-message';
@@ -108,8 +109,8 @@ function initContact(): void {
   };
 
   const renderCard = (value: BudgetAttachment) => {
-    if (cardTotal) cardTotal.textContent = value.totalText;
-    if (cardDays) cardDays.textContent = value.daysText;
+    if (cardTotal) cardTotal.textContent = nb(value.totalText);
+    if (cardDays) cardDays.textContent = nb(value.daysText);
     if (cardLines) {
       const rows = value.rows.map((row) => {
         const li = document.createElement('li');
@@ -120,7 +121,7 @@ function initContact(): void {
         val.textContent = row.value;
         const amount = document.createElement('span');
         amount.className = 'attach__amount';
-        amount.textContent = row.amount;
+        amount.textContent = nb(row.amount);
         li.append(label, val, amount);
         return li;
       });
@@ -133,7 +134,7 @@ function initContact(): void {
         val.textContent = T.attachment.maintenanceNote;
         const amount = document.createElement('span');
         amount.className = 'attach__amount';
-        amount.textContent = value.maintenance;
+        amount.textContent = nb(value.maintenance);
         li.append(label, val, amount);
         rows.push(li);
       }

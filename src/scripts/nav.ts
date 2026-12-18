@@ -150,6 +150,30 @@ function initNav(): void {
   };
   syncLogo();
   window.addEventListener('scroll', syncLogo, { passive: true });
+
+  // Móvil: la barra se esconde al bajar y vuelve al subir (nunca con el menú abierto, cerca del
+  // comienzo de la página ni con el foco adentro).
+  const phone = window.matchMedia('(max-width: 767px)');
+  let lastY = window.scrollY;
+  let travel = 0;
+  const TUCK_AFTER = 120;
+  const syncTuck = () => {
+    const y = window.scrollY;
+    const dy = y - lastY;
+    lastY = y;
+    if (!phone.matches || isOpen || y < TUCK_AFTER || nav.contains(document.activeElement)) {
+      nav.classList.remove('is-tucked');
+      travel = 0;
+      return;
+    }
+    // un poco de recorrido en la misma dirección antes de cambiar (sin parpadeos)
+    travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
+    if (travel > 12) nav.classList.add('is-tucked');
+    else if (travel < -8) nav.classList.remove('is-tucked');
+  };
+  window.addEventListener('scroll', syncTuck, { passive: true });
+  nav.addEventListener('focusin', () => nav.classList.remove('is-tucked'));
+  phone.addEventListener('change', syncTuck);
 }
 
 initNav();

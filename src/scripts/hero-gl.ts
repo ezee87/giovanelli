@@ -31,6 +31,7 @@ export interface DistortParams {
   reveal: number;
   tintShift: number;
   touchForce: number;
+  tapForce: number;
   ambient: number;
   /** Cuánto se apaga el brillo del cursor detrás del H1 (0 = nada, 1 = todo), para no perder contraste. */
   textGuard: number;
@@ -419,14 +420,46 @@ export function createHeroGL(opts: GLOptions): HeroGL | null {
     pointer.target = 0;
     pointer.fresh = true;
   };
+  /*
+   * Táctil: el efecto sigue al dedo sin bloquear el scroll (escuchas pasivas). Al scrollear con el
+   * dedo quieto, el hero se mueve debajo: con cada scroll se recalcula la posición del dedo.
+   */
+  let finger: { x: number; y: number } | null = null;
   const onTouch = (e: TouchEvent) => {
     const t = e.touches[0];
-    if (t) toLocal(t.clientX, t.clientY);
+    if (!t) return;
+    finger = { x: t.clientX, y: t.clientY };
+    toLocal(t.clientX, t.clientY);
+  };
+  // Un toque sin mover el dedo también deja una onda: un punto de la estela sin empuje, cuya onda
+  // circular se expande desde ahí, y un destello del brillo.
+  const onTouchStart = (e: TouchEvent) => {
+    onTouch(e);
+    if (!finger) return;
+    pointer.x = pointer.lastX = pointer.tx;
+    pointer.y = pointer.lastY = pointer.ty;
+    pointer.presence = Math.max(pointer.presence, 0.75);
+    head = (head + 1) % count;
+    pts[head * 4] = pointer.tx;
+    pts[head * 4 + 1] = pointer.ty;
+    pts[head * 4 + 2] = 0;
+    pts[head * 4 + 3] = 0;
+    ptsB[head * 2] = P.tapForce;
+    ptsB[head * 2 + 1] = 0;
+  };
+  const onTouchEnd = () => {
+    finger = null;
+    onLeave();
+  };
+  const onScroll = () => {
+    if (finger) toLocal(finger.x, finger.y);
   };
   if (touch) {
-    hero.addEventListener('touchstart', onTouch, { passive: true });
+    hero.addEventListener('touchstart', onTouchStart, { passive: true });
     hero.addEventListener('touchmove', onTouch, { passive: true });
-    hero.addEventListener('touchend', onLeave);
+    hero.addEventListener('touchend', onTouchEnd, { passive: true });
+    hero.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
   } else {
     hero.addEventListener('pointermove', onPointerMove, { passive: true });
     hero.addEventListener('pointerleave', onLeave);
@@ -586,9 +619,11 @@ export function createHeroGL(opts: GLOptions): HeroGL | null {
       canvas.removeEventListener('webglcontextlost', onContextLost);
       hero.removeEventListener('pointermove', onPointerMove);
       hero.removeEventListener('pointerleave', onLeave);
-      hero.removeEventListener('touchstart', onTouch);
+      hero.removeEventListener('touchstart', onTouchStart);
       hero.removeEventListener('touchmove', onTouch);
-      hero.removeEventListener('touchend', onLeave);
+      hero.removeEventListener('touchend', onTouchEnd);
+      hero.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('scroll', onScroll);
       videos.forEach((v, i) => {
         v.removeEventListener('loadeddata', loadedHandlers[i]!);
         v.removeEventListener('seeked', loadedHandlers[i]!);

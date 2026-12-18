@@ -310,12 +310,32 @@ export function createHeroField({ hero, canvas, textEls, reducedMotion, start, o
   const onPointerLeave = () => {
     pointer.target = 0;
   };
+  /*
+   * Táctil: escuchas pasivas (el scroll nunca se bloquea). Un toque sin mover el dedo ya se ve
+   * (la presencia arranca alta y se suelta un instante después); con el dedo quieto mientras la
+   * página scrollea, la posición se recalcula con cada scroll.
+   */
+  let finger: { x: number; y: number } | null = null;
+  let releaseTimer = 0;
   const onTouchMove = (e: TouchEvent) => {
     const touch = e.touches[0];
-    if (touch) toLocal(touch.clientX, touch.clientY);
+    if (!touch) return;
+    clearTimeout(releaseTimer);
+    finger = { x: touch.clientX, y: touch.clientY };
+    toLocal(touch.clientX, touch.clientY);
+  };
+  const onTouchStart = (e: TouchEvent) => {
+    onTouchMove(e);
+    if (finger) pointer.presence = Math.max(pointer.presence, 0.8);
+    loop();
   };
   const onTouchEnd = () => {
-    pointer.target = 0;
+    finger = null;
+    clearTimeout(releaseTimer);
+    releaseTimer = window.setTimeout(() => (pointer.target = 0), 260);
+  };
+  const onScroll = () => {
+    if (finger) toLocal(finger.x, finger.y);
   };
 
   let resizeRaf = 0;
@@ -366,8 +386,10 @@ export function createHeroField({ hero, canvas, textEls, reducedMotion, start, o
       hero.addEventListener('pointerleave', onPointerLeave);
     }
     hero.addEventListener('touchmove', onTouchMove, { passive: true });
-    hero.addEventListener('touchstart', onTouchMove, { passive: true });
-    hero.addEventListener('touchend', onTouchEnd);
+    hero.addEventListener('touchstart', onTouchStart, { passive: true });
+    hero.addEventListener('touchend', onTouchEnd, { passive: true });
+    hero.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     start.then(() => {
       buildStart = performance.now();
@@ -388,8 +410,11 @@ export function createHeroField({ hero, canvas, textEls, reducedMotion, start, o
       hero.removeEventListener('pointermove', onPointerMove);
       hero.removeEventListener('pointerleave', onPointerLeave);
       hero.removeEventListener('touchmove', onTouchMove);
-      hero.removeEventListener('touchstart', onTouchMove);
+      hero.removeEventListener('touchstart', onTouchStart);
       hero.removeEventListener('touchend', onTouchEnd);
+      hero.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('scroll', onScroll);
+      clearTimeout(releaseTimer);
     },
   };
 }

@@ -25,6 +25,9 @@ const list = document.querySelector<HTMLElement>('[data-works-list]');
 
 const dur = (s: number) => (prefersReducedMotion() ? 0 : s);
 
+/** Celular: el visor es de pantalla completa con las piezas apiladas (ver Works.astro). */
+const PHONE = window.matchMedia('(max-width: 767px)');
+
 /* ------------------------------------------------------------------ */
 /* Reproductor del video completo                                      */
 /* ------------------------------------------------------------------ */
@@ -327,6 +330,176 @@ function initTrack(track: HTMLElement, panel: HTMLElement): void {
 }
 
 /* ------------------------------------------------------------------ */
+/* Captura ampliada (celular): pantalla completa con zoom de dos dedos  */
+/* ------------------------------------------------------------------ */
+
+interface Zoom {
+  open: (src: string, alt: string) => void;
+  /** Cierra desde la interfaz (consume la entrada del historial). */
+  requestClose: () => void;
+  /** Cierra sin tocar el historial (lo llama el popstate). */
+  close: () => void;
+  isOpen: () => boolean;
+}
+
+const MAX_SCALE = 5;
+
+function createZoom(layer: HTMLElement, returnFocus: () => HTMLElement | null): Zoom {
+  const el = document.createElement('div');
+  el.className = 'zoom';
+  el.hidden = true;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', 'Captura ampliada');
+  el.innerHTML =
+    '<img class="zoom__img" alt="" draggable="false" />' +
+    '<button class="zoom__close" type="button">Cerrar <span aria-hidden="true">×</span></button>' +
+    '<p class="zoom__hint" aria-hidden="true">pellizcá para ampliar</p>';
+  layer.append(el);
+  const img = el.querySelector<HTMLImageElement>('.zoom__img')!;
+  const closeBtn = el.querySelector<HTMLButtonElement>('.zoom__close')!;
+  const hint = el.querySelector<HTMLElement>('.zoom__hint')!;
+
+  let open = false;
+  let pushed = false;
+  // Transformación: escala s y desplazamiento (tx, ty), con origen arriba a la izquierda
+  let s = 1;
+  let tx = 0;
+  let ty = 0;
+  const pointers = new Map<number, { x: number; y: number }>();
+  let pinch: { d: number; s: number; px: number; py: number } | null = null;
+  let pan: { x: number; y: number; tx: number; ty: number } | null = null;
+  let lastTap = 0;
+
+  const clampT = () => {
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    tx = gsap.utils.clamp(w - w * s, 0, tx);
+    ty = gsap.utils.clamp(h - h * s, 0, ty);
+  };
+  const apply = (animate = false) => {
+    clampT();
+    gsap.to(img, { x: tx, y: ty, scale: s, duration: animate ? dur(0.35) : 0, ease: 'power3.out', overwrite: true });
+  };
+  const reset = (animate = false) => {
+    s = 1;
+    tx = 0;
+    ty = 0;
+    apply(animate);
+  };
+  const zoomAt = (scale: number, x: number, y: number) => {
+    const px = (x - tx) / s;
+    const py = (y - ty) / s;
+    s = gsap.utils.clamp(1, MAX_SCALE, scale);
+    tx = x - px * s;
+    ty = y - py * s;
+  };
+  const mid = () => {
+    const [a, b] = [...pointers.values()];
+    return { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2, d: Math.hypot(a!.x - b!.x, a!.y - b!.y) };
+  };
+
+  el.addEventListener('pointerdown', (event) => {
+    if ((event.target as Element).closest('.zoom__close')) return;
+    el.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    hint.style.opacity = '0';
+    if (pointers.size === 2) {
+      const m = mid();
+      pinch = { d: m.d || 1, s, px: (m.x - tx) / s, py: (m.y - ty) / s };
+      pan = null;
+    } else if (pointers.size === 1) {
+      pan = { x: event.clientX, y: event.clientY, tx, ty };
+    }
+  });
+  el.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pinch && pointers.size >= 2) {
+      const m = mid();
+      s = gsap.utils.clamp(0.8, MAX_SCALE, pinch.s * (m.d / pinch.d));
+      tx = m.x - pinch.px * s;
+      ty = m.y - pinch.py * s;
+      gsap.set(img, { x: tx, y: ty, scale: s });
+    } else if (pan && s > 1) {
+      tx = pan.tx + event.clientX - pan.x;
+      ty = pan.ty + event.clientY - pan.y;
+      apply();
+    }
+  });
+  const up = (event: PointerEvent) => {
+    if (!pointers.delete(event.pointerId)) return;
+    if (pointers.size < 2 && pinch) {
+      pinch = null;
+      if (s < 1.05) reset(true);
+      else apply(true);
+      const rest = [...pointers.values()][0];
+      pan = rest ? { x: rest.x, y: rest.y, tx, ty } : null;
+      return;
+    }
+    if (pointers.size) return;
+    const moved = pan ? Math.hypot(event.clientX - pan.x, event.clientY - pan.y) : 99;
+    pan = null;
+    // Doble toque: amplía ×2,5 donde se tocó, o vuelve al tamaño original
+    if (moved < 10 && event.type === 'pointerup') {
+      if (event.timeStamp - lastTap < 320) {
+        if (s > 1) reset(true);
+        else {
+          zoomAt(2.5, event.clientX, event.clientY);
+          apply(true);
+        }
+        lastTap = 0;
+      } else lastTap = event.timeStamp;
+    }
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+
+  const close = () => {
+    if (!open) return;
+    open = false;
+    pushed = false;
+    pointers.clear();
+    pinch = null;
+    pan = null;
+    gsap.to(el, {
+      autoAlpha: 0,
+      duration: dur(0.25),
+      ease: 'power2.in',
+      onComplete: () => {
+        el.hidden = true;
+        img.removeAttribute('src');
+      },
+    });
+    returnFocus()?.focus({ preventScroll: true });
+  };
+  const requestClose = () => {
+    if (pushed) history.back();
+    else close();
+  };
+  closeBtn.addEventListener('click', requestClose);
+
+  return {
+    open(src, alt) {
+      if (open) return;
+      open = true;
+      img.src = src;
+      img.alt = alt;
+      el.hidden = false;
+      hint.style.opacity = '';
+      reset();
+      gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: dur(0.3), ease: 'power2.out' });
+      history.pushState({ ...(history.state ?? {}), gvZoom: true }, '');
+      pushed = true;
+      closeBtn.focus({ preventScroll: true });
+    },
+    requestClose,
+    close,
+    isOpen: () => open,
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Hojas                                                               */
 /* ------------------------------------------------------------------ */
 
@@ -417,9 +590,13 @@ function initSheets(listEl: HTMLElement): void {
     sheet.toggle.setAttribute('aria-expanded', 'true');
     sheet.el.classList.add('is-visible');
     sheet.track.scrollLeft = 0;
+    sheet.panel.scrollTop = 0;
     setSizes(sheet);
-    // Recién ahora se piden las capturas (en la hoja oculta no se descarga nada)
-    sheet.track.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+    // Escritorio: recién ahora se piden las capturas (en la hoja oculta no se descarga nada).
+    // Celular: siguen diferidas y se piden a medida que se acercan al scroll del visor.
+    if (!PHONE.matches) {
+      sheet.track.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+    }
     resize.observe(sheet.track);
     sheet.player?.start();
   };
@@ -429,8 +606,9 @@ function initSheets(listEl: HTMLElement): void {
     tl
       .fromTo(
         sheet.items,
-        { x: () => dir * Math.min(160, window.innerWidth * 0.12), opacity: 0 },
-        { x: 0, opacity: 1, duration: 1.2, stagger: 0.06, ease: 'expo.out', clearProps: 'transform,opacity' },
+        // celular: las piezas están apiladas, suben en vez de entrar de costado
+        PHONE.matches ? { y: 48, opacity: 0 } : { x: () => dir * Math.min(160, window.innerWidth * 0.12), opacity: 0 },
+        { x: 0, y: 0, opacity: 1, duration: 1.2, stagger: 0.06, ease: 'expo.out', clearProps: 'transform,opacity' },
         at,
       )
       .fromTo(
@@ -488,6 +666,7 @@ function initSheets(listEl: HTMLElement): void {
       hideNow(from);
       activate(to);
       gsap.set(to.backdrop, { autoAlpha: 1 });
+      if (PHONE.matches) gsap.fromTo(to.panel, { opacity: 0 }, { opacity: 1, duration: dur(0.3), ease: 'power2.out', clearProps: 'opacity' });
       const focusTarget = keyboard ? to.el.querySelector<HTMLElement>(`[data-sheet-go="${dir}"]`) : to.panel;
       (focusTarget ?? to.panel).focus({ preventScroll: true });
     };
@@ -498,7 +677,7 @@ function initSheets(listEl: HTMLElement): void {
     }
     timeline = gsap
       .timeline()
-      .to([...from.items, ...from.reveals], { x: -dir * 60, opacity: 0, duration: 0.28, ease: 'power2.in', stagger: 0.02 }, 0)
+      .to(PHONE.matches ? from.panel : [...from.items, ...from.reveals], PHONE.matches ? { opacity: 0, duration: 0.28, ease: 'power2.in' } : { x: -dir * 60, opacity: 0, duration: 0.28, ease: 'power2.in', stagger: 0.02 }, 0)
       .add(swap);
     enterContent(timeline, to, timeline.duration(), dir);
   };
@@ -535,14 +714,48 @@ function initSheets(listEl: HTMLElement): void {
       .to(sheet.backdrop, { autoAlpha: 0, duration: fast ? 0.15 : 0.45, ease: 'power2.inOut' }, fast ? 0 : 0.1);
   };
 
+  /*
+   * Botón Atrás del teléfono (y del navegador): abrir el visor agrega una entrada al historial
+   * con la misma URL; volver atrás lo cierra. Cerrar con el botón también consume esa entrada.
+   */
+  let historyEntry = false;
+  const openFromPage = (sheet: Sheet, options?: { keyboard?: boolean }) => {
+    if (!current && !historyEntry) {
+      history.pushState({ ...(history.state ?? {}), gvSheet: true }, '');
+      historyEntry = true;
+    }
+    open(sheet, options);
+  };
+  const requestClose = () => {
+    if (historyEntry) history.back(); // el popstate cierra
+    else close();
+  };
+  const zoom = createZoom(layer, () => current?.panel ?? null);
+  window.addEventListener('popstate', () => {
+    if (zoom.isOpen()) {
+      zoom.close();
+      return;
+    }
+    historyEntry = false;
+    if (current) close();
+  });
+
   sheets.forEach((sheet) => {
-    sheet.toggle.addEventListener('click', (event) => open(sheet, { keyboard: event.detail === 0 }));
+    // Tocar una captura (celular) la abre a pantalla completa
+    sheet.track.addEventListener('click', (event) => {
+      if (!PHONE.matches) return;
+      const item = (event.target as Element).closest<HTMLElement>('[data-sheet-item]');
+      const img = item?.querySelector('img');
+      if (!item || !img || !item.dataset['zoomSrc']) return;
+      zoom.open(item.dataset['zoomSrc'], img.alt);
+    });
+    sheet.toggle.addEventListener('click', (event) => openFromPage(sheet, { keyboard: event.detail === 0 }));
     // En táctiles la tira de la fila tiene scroll propio (queda por encima del botón): un toque también abre
     sheet.toggle
       .closest('[data-work]')
       ?.querySelector('[data-work-strip]')
-      ?.addEventListener('click', () => open(sheet));
-    sheet.el.querySelectorAll('[data-sheet-close]').forEach((btn) => btn.addEventListener('click', () => close()));
+      ?.addEventListener('click', () => openFromPage(sheet));
+    sheet.el.querySelectorAll('[data-sheet-close]').forEach((btn) => btn.addEventListener('click', () => requestClose()));
     sheet.el.querySelectorAll<HTMLElement>('[data-sheet-go]').forEach((btn) => {
       const dir = btn.dataset['sheetGo'] === '-1' ? -1 : 1;
       btn.addEventListener('click', (event) => go(dir, { keyboard: event.detail === 0 }));
@@ -555,9 +768,11 @@ function initSheets(listEl: HTMLElement): void {
     if (!current) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      close();
+      if (zoom.isOpen()) zoom.requestClose();
+      else requestClose();
       return;
     }
+    if (zoom.isOpen()) return;
     if (event.key !== 'Tab') return;
     const focusables = [...current.panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
       (el) => el.offsetParent !== null || el === current?.track,

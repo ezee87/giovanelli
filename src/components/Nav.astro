@@ -315,6 +315,30 @@ import { NAV, CONTACT, SITE, ABOUT } from '../data/site';
     }
   }
 
+  /* Móvil: fondo sólido (sin backdrop-filter, que partía la barra en dos tonos y dejaba
+     traslucir el texto de abajo). Se oculta al bajar y vuelve al subir (src/scripts/nav.ts). */
+  @media (max-width: 767px) {
+    .nav {
+      transition: translate 0.45s var(--ease-out);
+    }
+
+    .nav.is-tucked {
+      translate: 0 calc(-100% - 24px);
+    }
+
+    .nav__box {
+      background: var(--tinta);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+    .nav {
+      transition: none;
+    }
+  }
+
   /* Chip lateral (solo escritorio) ------------------------------------------- */
   .nav-chip {
     position: fixed;

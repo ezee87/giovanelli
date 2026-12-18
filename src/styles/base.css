@@ -88,6 +88,32 @@ p {
   max-width: 70ch;
 }
 
+/* Filas equilibradas: títulos, bajadas y textos cortos (hasta 4 filas) reparten las
+   palabras en filas parejas; los párrafos largos usan pretty (sin viudas). */
+h4,
+h5,
+h6,
+legend,
+label,
+dd,
+dt,
+figcaption,
+[class*='__lead'],
+[class*='__tag'],
+[class*='__note'],
+[class*='__fine'],
+.sheet__line,
+[class*='__label'],
+[class*='__sub'],
+.hero__text,
+.step__text,
+.card__text,
+.consent__text,
+.footer__tagline,
+.t-balance {
+  text-wrap: balance;
+}
+
 ::selection {
   background: var(--tomate);
   color: var(--tinta);

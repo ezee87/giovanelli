@@ -1,8 +1,9 @@
 ---
 /**
  * Footer: una línea fina tinta y una sola fila en mono 13 px sobre el mismo tomate de Contacto:
- *   © año Giovanelli Studio · diseño y desarrollo web · [ ● HH:MM:SS ] (Argentina, en vivo) · Instagram + · WhatsApp +
- * En móvil: tres filas compactas. El reloj lo mueve src/scripts/footer.ts.
+ *   © año Giovanelli Studio · diseño y desarrollo web · [ ● HH:MM:SS ] (Argentina, en vivo) · Instagram + · Email + · WhatsApp +
+ * "Email +" abre el correo y además copia la dirección ("( copiado )" 2 s, encima del enlace, sin mover nada).
+ * En móvil: los tres enlaces en una fila / línea / © + reloj / bajada. El reloj y la copia: src/scripts/footer.ts.
  */
 import { CONTACT, SITE, FOOTER } from '../data/site';
 
@@ -20,6 +21,13 @@ const year = new Date().getFullYear();
       </p>
       <ul class="footer__links">
         <li><a class="footer__link" href={CONTACT.instagram.href} target="_blank" rel="noopener noreferrer">Instagram +</a></li>
+        <li>
+          <a class="footer__link footer__link--email" href={CONTACT.email.href} data-copy-email={CONTACT.email.label}>
+            <span class="footer__email-text">Email +</span>
+            <span class="footer__copied" aria-hidden="true">( {FOOTER.copied} )</span>
+          </a>
+          <span class="visually-hidden" role="status" data-copy-live data-copy-msg={FOOTER.copiedLive}></span>
+        </li>
         <li><a class="footer__link" href={CONTACT.whatsapp.href} target="_blank" rel="noopener noreferrer">WhatsApp +</a></li>
       </ul>
     </div>
@@ -54,7 +62,30 @@ const year = new Date().getFullYear();
 
   .footer__links {
     display: flex;
-    gap: 20px;
+    gap: 24px;
+  }
+
+  /* "( copiado )" se superpone centrado sobre "Email +" (que se oculta): no cambia el ancho del
+     enlace, así los otros no se mueven */
+  .footer__copied {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+
+  .footer__link--email.is-copied .footer__email-text {
+    visibility: hidden;
+  }
+
+  .footer__link--email.is-copied .footer__copied {
+    visibility: visible;
+  }
+
+  .footer__link--email.is-copied::after {
+    transform: scaleX(0);
   }
 
   /* Subrayado que se dibuja de izquierda a derecha */
@@ -89,17 +120,42 @@ const year = new Date().getFullYear();
     }
   }
 
-  /* Móvil: © + reloj / bajada / redes */
+  /* Móvil, en orden: los tres enlaces en una fila, repartidos; línea fina;
+     © a la izquierda y el reloj a la derecha; debajo la bajada. Mismos márgenes que el
+     formulario (los dos van dentro de .wrap). */
   @media (max-width: 767px) {
     .footer__row {
       display: grid;
       grid-template-columns: 1fr auto;
       grid-template-areas:
+        'links links'
         'copy clock'
-        'tagline tagline'
-        'links links';
+        'tagline tagline';
       align-items: baseline;
       gap: 6px 16px;
+      padding-top: 20px;
+      border-top: 0;
+    }
+
+    .footer__links {
+      grid-area: links;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--tinta);
+    }
+
+    .footer__link {
+      display: inline-block;
+      padding-block: 6px;
+    }
+
+    .footer__link::after {
+      bottom: 4px;
+    }
+
+    .footer__copied {
+      top: 6px;
     }
 
     .footer__copy {
@@ -112,11 +168,6 @@ const year = new Date().getFullYear();
 
     .footer__tagline {
       grid-area: tagline;
-    }
-
-    .footer__links {
-      grid-area: links;
-      margin-top: 4px;
     }
   }
 </style>

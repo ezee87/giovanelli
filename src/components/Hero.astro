@@ -122,7 +122,15 @@ const heroStyle = first
 
 <style>
   /* Regla dura: 100svh y nada se sale. El margen superior mínimo (96 px) deja libre el navbar. */
+  /* Fondo y colores propios: no dependen del --bg global, que pasa a hueso cuando Trabajos
+     llega al 55 % de la pantalla. Así el fundido de abajo termina en tinta, el borde contra
+     Trabajos queda limpio y "( Ver trabajos )" se lee igual durante todo el scroll. */
   .hero {
+    --bg: var(--tinta);
+    --fg: var(--hueso);
+    --linea: var(--linea-clara);
+    background: var(--bg);
+    color: var(--fg);
     position: relative;
     display: flex;
     align-items: flex-end;
@@ -311,10 +319,6 @@ const heroStyle = first
 
   /* Móvil -------------------------------------------------------------------- */
   @media (max-width: 767px) {
-    .hero__title {
-      text-wrap: pretty;
-    }
-
     .hero__meta {
       bottom: 24px;
     }

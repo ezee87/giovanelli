@@ -13,6 +13,7 @@
  * - Oferta: se vuelve a chequear en el navegador (el sitio es estático).
  */
 import { gsap, prefersReducedMotion, scrollToTarget, startScroll, stopScroll } from './motion';
+import { nb } from './typo';
 import { INCLUDED, MAX_LANGUAGES, RUSH_RATE, WIZARD, offerActive, offerDaysLeft, type SiteType } from '../data/budget';
 import { whatsappLink } from '../data/site';
 import { ATTACH_EVENT, UPDATE_EVENT } from './budget-link';
@@ -42,6 +43,9 @@ const AUTO_ADVANCE_MS = 450;
 const SLIDE = 24;
 const DONE = STEP_IDS.length; // índice del estado "listo"
 const MOBILE = '(max-width: 1023px)';
+/** Móvil/tablet: alto que ocupa el navbar arriba y la barra del total abajo (px). */
+const NAV_CLEARANCE = 80;
+const BAR_CLEARANCE = 84;
 
 /** Número que rueda: cada dígito es una columna 0–9 que se desplaza; el resto queda fijo. */
 function createRoller(el: HTMLElement) {
@@ -146,7 +150,7 @@ function initBudget(): void {
   });
   const days = offerDaysLeft();
   const daysEl = q('[data-offer-days]');
-  if (daysEl) daysEl.textContent = days === 1 ? '( queda 1 día )' : `( quedan ${days} días )`;
+  if (daysEl) daysEl.textContent = days === 1 ? '( queda 1\u00a0día )' : `( quedan ${days}\u00a0días )`;
   const dateEl = q('[data-ticket-date]');
   if (dateEl) dateEl.textContent = new Date().toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -197,24 +201,24 @@ function initBudget(): void {
     q('[data-total-from]')?.toggleAttribute('hidden', complete);
     q('[data-bar-from]')?.toggleAttribute('hidden', complete);
     const live = q('[data-total-live]');
-    if (live) live.textContent = `Total estimado: ${from}${total} USD`;
+    if (live) live.textContent = `Total estimado: ${from}${total}\u00a0USD`;
     const bar = q('[data-bar-total]');
-    if (bar) bar.textContent = `${total} USD`;
+    if (bar) bar.textContent = `${total}\u00a0USD`;
     const regular = q('[data-regular-total]');
-    if (regular) regular.textContent = `${formatUSD(result.regularTotal)} USD`;
+    if (regular) regular.textContent = `${formatUSD(result.regularTotal)}\u00a0USD`;
     const savings = q('[data-savings]');
-    if (savings) savings.textContent = `${formatUSD(result.savings)} USD`;
+    if (savings) savings.textContent = `${formatUSD(result.savings)}\u00a0USD`;
     const daysText = `entrega en ${daysLabel(result.days)}`;
     const daysLine = q('[data-days]');
-    if (daysLine) daysLine.textContent = answers.tipo ? daysText : 'entrega según el tipo de sitio';
+    if (daysLine) daysLine.textContent = answers.tipo ? nb(daysText) : 'entrega según el tipo de sitio';
     const doneTotal = q('[data-done-total]');
-    if (doneTotal) doneTotal.textContent = `${total} USD`;
+    if (doneTotal) doneTotal.textContent = `${total}\u00a0USD`;
     const doneDays = q('[data-done-days]');
-    if (doneDays) doneDays.textContent = daysText;
+    if (doneDays) doneDays.textContent = nb(daysText);
 
     // Urgente: cuánto sumaría con lo elegido
     const rush = q('[data-rush-chip]');
-    if (rush) rush.textContent = `+${Math.round(RUSH_RATE * 100)} % (+${formatUSD(rushPreview(state))} USD)`;
+    if (rush) rush.textContent = nb(`+${Math.round(RUSH_RATE * 100)} % (+${formatUSD(rushPreview(state))} USD)`);
 
     // Idiomas
     const langs = clampLanguages(answers.idiomas ?? 0);
@@ -224,7 +228,7 @@ function initBudget(): void {
     const langCost = q('[data-lang-cost]');
     if (langCost) {
       const cost = languagesCost(langs);
-      langCost.textContent = cost ? `+${formatUSD(cost)} USD` : INCLUDED;
+      langCost.textContent = cost ? `+${formatUSD(cost)}\u00a0USD` : INCLUDED;
       langCost.classList.toggle('is-free', !cost);
     }
     langButtons.forEach((btn) => {
@@ -333,8 +337,13 @@ function initBudget(): void {
 
     renderNav();
     if (focus) to.querySelector<HTMLElement>('[data-panel-title]')?.focus({ preventScroll: true });
-    // En móvil, si el paso quedó arriba de la pantalla, volver a su comienzo
-    if (mobile.matches && wizard.getBoundingClientRect().top < 70) scrollToTarget(wizard);
+    // En móvil y tablet, la pregunta del paso nuevo tiene que quedar a la vista debajo del navbar
+    // (y por encima de la barra del total): si no, se vuelve al comienzo del paso a paso.
+    if (mobile.matches) {
+      const title = to.querySelector<HTMLElement>('[data-panel-title]') ?? to;
+      const r = title.getBoundingClientRect();
+      if (r.top < NAV_CLEARANCE || r.bottom > window.innerHeight - BAR_CLEARANCE) scrollToTarget(wizard);
+    }
   };
 
   const next = () => {
@@ -476,10 +485,9 @@ function initBudget(): void {
   const barEl = q('[data-budget-bar]');
   const openSheetBtn = q<HTMLButtonElement>('[data-ticket-open]');
   const scrim = q('[data-ticket-scrim]');
-  let sectionIn = false;
-
   const syncBar = () => {
-    const show = mobile.matches && sectionIn && !ticketWrap.classList.contains('is-open');
+    // La barra es sticky al pie del paso a paso (CSS): solo se aparta con el ticket abierto
+    const show = mobile.matches && !ticketWrap.classList.contains('is-open');
     barEl?.classList.toggle('is-visible', show);
     if (barEl) barEl.inert = !show;
   };
@@ -518,17 +526,56 @@ function initBudget(): void {
     closeSheet(false);
     syncBar();
   });
-  new IntersectionObserver(
-    ([entry]) => {
-      sectionIn = Boolean(entry?.isIntersecting);
-      syncBar();
-    },
-    { rootMargin: '-30% 0px -30% 0px' },
-  ).observe(form);
 
   render(false);
   ready = true;
   syncBar();
 }
 
+/**
+ * Siempre incluido (celular): al entrar cada fila en pantalla, "( + )" pasa a "( ✓ )" en tomate,
+ * de a una y en orden. Con reduced-motion quedan todas marcadas desde el principio.
+ */
+function initIncluded(): void {
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-included] li')];
+  if (!rows.length) return;
+  const check = (li: HTMLElement) => {
+    li.classList.add('is-checked');
+    const mark = li.querySelector('[data-included-mark]');
+    if (mark) mark.textContent = '✓';
+  };
+  const mm = gsap.matchMedia();
+  mm.add('(max-width: 767px)', () => {
+    if (prefersReducedMotion()) {
+      rows.forEach(check);
+      return;
+    }
+    let queue = Promise.resolve();
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries
+          .filter((entry) => entry.isIntersecting)
+          .map((entry) => entry.target as HTMLElement)
+          .sort((a, b) => rows.indexOf(a) - rows.indexOf(b))
+          .forEach((li) => {
+            io.unobserve(li);
+            // en secuencia: cada fila espera a la anterior (140 ms)
+            queue = queue.then(() => new Promise((done) => window.setTimeout(() => (check(li), done()), 140)));
+          });
+      },
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+    rows.forEach((li) => io.observe(li));
+    return () => {
+      io.disconnect();
+      rows.forEach((li) => {
+        li.classList.remove('is-checked');
+        const mark = li.querySelector('[data-included-mark]');
+        if (mark) mark.textContent = '+';
+      });
+    };
+  });
+}
+
 initBudget();
+initIncluded();

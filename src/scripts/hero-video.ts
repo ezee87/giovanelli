@@ -47,8 +47,10 @@ export const DISTORT: DistortParams = {
   reveal: 0.45,
   /** Viraje hacia el color del clip cerca del puntero (0–1). */
   tintShift: 0.3,
-  /** Multiplicador de fuerza en táctiles (ondulación más suave). */
-  touchForce: 0.55,
+  /** Multiplicador de fuerza en táctiles. */
+  touchForce: 1,
+  /** Un toque sin mover el dedo: fuerza de la onda que sale desde ese punto (1 = como un arrastre rápido). */
+  tapForce: 2.6,
   /** Ondulación ambiental en táctiles (px). */
   ambient: 2.2,
   /** Atenuación del brillo detrás del H1 (0–1), para que el título mantenga contraste AA. */

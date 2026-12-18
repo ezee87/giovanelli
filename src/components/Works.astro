@@ -32,6 +32,8 @@ const stripSizes = (rowH: number, ar: number) => {
   const desktop = Math.round(rowH * 1.25 * 0.78 * ar); // el máximo de la fila (125 %)
   return `(max-width: 767px) ${mobile}px, (hover: none) ${mobile}px, ${desktop}px`;
 };
+/** La bajada va en dos filas parejas: corta después de "que". */
+const leadLines = WORKS_TEXT.lead.replace(/^(.*? que) /, '$1\n').split('\n');
 ---
 
 <section id="trabajos" class="works section" data-bg="hueso" data-fg="tinta" aria-labelledby="trabajos-title">
@@ -40,7 +42,7 @@ const stripSizes = (rowH: number, ar: number) => {
       <h2 id="trabajos-title" class="works__h2" data-reveal="lines">{WORKS_TEXT.title}</h2>
       <span class="works__count t-mono"><span aria-hidden="true">( {count} )</span><span class="visually-hidden">{count} trabajos</span></span>
     </div>
-    <p class="works__lead">{WORKS_TEXT.lead}</p>
+    <p class="works__lead">{leadLines.map((line) => <span>{line}</span>)}</p>
   </header>
 
   <ul class="works__list" data-works-list>
@@ -56,6 +58,16 @@ const stripSizes = (rowH: number, ar: number) => {
         const nextWork = WORKS[(i + 1) % count]!;
         const pos = (n: number) => String(n).padStart(2, '0');
         const titleId = `work-sheet-title-${work.slug}`;
+        // Móvil: las piezas se apilan intercalando escritorio y celular (D, C, D, C…)
+        const deskShots = shots.filter((s) => s.kind === 'desktop');
+        const phoneShots = shots.filter((s) => s.kind !== 'desktop');
+        const mobileOrder = (shot: (typeof shots)[number]) => {
+          const list = shot.kind === 'desktop' ? deskShots : phoneShots;
+          const n = list.indexOf(shot);
+          const other = shot.kind === 'desktop' ? phoneShots.length : deskShots.length;
+          // intercalado mientras haya de los dos tipos; lo que sobra va al final en su orden
+          return n < other ? n * 2 + (shot.kind === 'desktop' ? 1 : 2) : other * 2 + n + 1;
+        };
         return (
           <li class="work" data-work={i}>
             <div
@@ -142,6 +154,9 @@ const stripSizes = (rowH: number, ar: number) => {
                       →
                     </button>
                     <Pill text={WORKS_TEXT.close} aria-label={`Cerrar ${work.name}`} data-sheet-close data-sheet-first />
+                    <button class="sheet__x t-mono" type="button" aria-label={`Cerrar ${work.name}`} data-sheet-close>
+                      {WORKS_TEXT.close} <span aria-hidden="true">×</span>
+                    </button>
                   </div>
                 </div>
 
@@ -188,7 +203,7 @@ const stripSizes = (rowH: number, ar: number) => {
                     </div>
                   </div>
                   {shots.map((shot, n) => (
-                    <div class="sheet__item" style={`--ar: ${shot.w} / ${shot.h};`} data-sheet-item>
+                    <div class:list={['sheet__item', `sheet__item--${shot.kind}`]} style={`--ar: ${shot.w} / ${shot.h}; --mo: ${mobileOrder(shot)};`} data-sheet-item data-zoom-src={shot.src}>
                       <img
                         src={shot.sm}
                         srcset={shot.kind === 'desktop' ? `${shot.sm} ${Math.round(shot.w / 2)}w, ${shot.src} ${shot.w}w` : undefined}
@@ -207,6 +222,10 @@ const stripSizes = (rowH: number, ar: number) => {
                 <div class="sheet__bottom" data-sheet-reveal>
                   <div class="sheet__text">
                     <h2 class="sheet__name" id={titleId}>{work.name}</h2>
+                    <ul class="work__chips sheet__chips" aria-label="Rubro">
+                      <li class="chip t-mono">{work.category}</li>
+                      {work.concept && <li class="chip t-mono">{WORKS_TEXT.concept}</li>}
+                    </ul>
                     <p class="sheet__line">{work.line}</p>
                   </div>
                   <Pill
@@ -218,6 +237,14 @@ const stripSizes = (rowH: number, ar: number) => {
                     aria-label={`Ver el sitio de ${work.name} (abre en una pestaña nueva)`}
                   />
                 </div>
+
+                <Pill
+                  text={`${WORKS_TEXT.next} →`}
+                  class="sheet__next"
+                  aria-label={`Siguiente proyecto: ${nextWork.name}`}
+                  data-sheet-go="1"
+                  data-sheet-next
+                />
               </div>
             </div>
           </li>
@@ -255,8 +282,13 @@ const stripSizes = (rowH: number, ar: number) => {
     margin-top: 1em;
   }
 
+  /* Dos filas parejas: "Una selección de sitios que / diseñamos y desarrollamos." */
   .works__lead {
-    max-width: 32ch;
+    max-width: none;
+  }
+
+  .works__lead > span {
+    display: block;
   }
 
   /* Chips -------------------------------------------------------------------- */
@@ -372,7 +404,7 @@ const stripSizes = (rowH: number, ar: number) => {
   /* Hoja del trabajo ------------------------------------------------------------ */
   /*
    * Sube desde abajo sin cubrir toda la pantalla: arriba queda la página oscurecida.
-   * Fondo tomate, texto tinta. Arriba rubro y ( Cerrar ); al medio, el video y todas las
+   * Fondo tinta, texto hueso; el tomate queda para ( Ver sitio ↗ ) y los acentos. Arriba rubro y ( Cerrar ); al medio, el video y todas las
    * capturas en una sola fila al mismo alto (cada una con su proporción real), que se
    * arrastra; abajo el nombre, la línea y ( Ver sitio ↗ ).
    * Con JS las hojas se mueven al final de <body> y se muestran de a una.
@@ -396,9 +428,9 @@ const stripSizes = (rowH: number, ar: number) => {
   }
 
   .sheet__panel {
-    --bg: var(--tomate);
-    --fg: var(--tinta);
-    --linea: var(--linea-oscura);
+    --bg: var(--tinta);
+    --fg: var(--hueso);
+    --linea: var(--linea-clara);
     position: absolute;
     inset: auto 0 0;
     display: grid;
@@ -417,9 +449,8 @@ const stripSizes = (rowH: number, ar: number) => {
     outline: none;
   }
 
-  /* El foco en tinta: el tomate de siempre no se ve sobre este fondo */
   .sheet__panel :focus-visible {
-    outline-color: var(--tinta);
+    outline-color: var(--tomate);
   }
 
   .sheet__top {
@@ -427,6 +458,11 @@ const stripSizes = (rowH: number, ar: number) => {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+  }
+
+  /* Acento: el rubro en tomate */
+  .sheet__top .chip {
+    color: var(--tomate);
   }
 
   .sheet__top :global(.btn) {
@@ -457,8 +493,9 @@ const stripSizes = (rowH: number, ar: number) => {
 
   @media (hover: hover) {
     .sheet__go:hover {
-      background: var(--fg);
-      color: var(--bg);
+      border-color: var(--tomate);
+      background: var(--tomate);
+      color: var(--tinta);
     }
   }
 
@@ -512,7 +549,18 @@ const stripSizes = (rowH: number, ar: number) => {
     aspect-ratio: var(--ar);
     border-radius: var(--radius-box);
     overflow: hidden; /* solo redondea: la caja tiene la proporción de la imagen */
-    background: rgba(20, 22, 26, 0.08);
+    background: rgba(242, 237, 227, 0.05);
+  }
+
+  /* Borde claro de 1 px por encima de la imagen: las capturas negras no se pierden en el fondo */
+  .sheet__item::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 1px solid rgba(242, 237, 227, 0.22);
+    border-radius: inherit;
+    pointer-events: none;
   }
 
   .sheet__item img,
@@ -551,12 +599,12 @@ const stripSizes = (rowH: number, ar: number) => {
   }
 
   .sheet__bottom :global(.btn--fill) {
-    --btn-bg: var(--tinta);
-    --btn-fg: var(--hueso);
+    --btn-bg: var(--tomate);
+    --btn-fg: var(--tinta);
     --btn-bg-hover: var(--hueso);
     --btn-fg-hover: var(--tinta);
     flex: none;
-    border-color: var(--tinta);
+    border-color: var(--btn-bg);
   }
 
   /* Sin JS cada hoja queda visible debajo de su fila */
@@ -768,45 +816,217 @@ const stripSizes = (rowH: number, ar: number) => {
     }
   }
 
-  /* Celular: la hoja toma el alto de su contenido; una captura de escritorio entra entera de ancho */
+  /* Piezas que solo existen en el visor del celular */
+  .sheet__x,
+  .sheet__chips,
+  .sheet :global(.sheet__next) {
+    display: none;
+  }
+
+  /* Celular: visor a pantalla completa ------------------------------------------
+   * Fondo tinta sin navbar. Arriba, fijos, el contador y "Cerrar ×". Scroll vertical: nombre,
+   * rubro y descripción; después el video y las capturas apiladas a todo el ancho (8 px de
+   * margen, 12 px entre piezas), intercalando escritorio y celular. "( Ver sitio ↗ )" flota
+   * abajo y al final está "( Siguiente proyecto → )". Tocar una captura la amplía. */
   @media (max-width: 767px) {
+    .sheet__backdrop {
+      display: none;
+    }
+
     .sheet__panel {
-      height: auto;
-      max-height: calc(100svh - 48px);
-    }
-
-    .sheet__track {
-      height: min(calc((100vw - 2 * var(--margin)) / 1.6), 48svh);
-    }
-
-    .sheet__bottom {
+      inset: 0;
+      display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      gap: 0;
+      height: 100dvh;
+      padding: 0 8px calc(32px + env(safe-area-inset-bottom));
+      border-radius: 0;
+      overflow: hidden auto;
+    }
+
+    /* La columna scrollea: ninguna pieza se encoge para entrar en el alto de la pantalla */
+    .sheet__panel > *,
+    .sheet__bottom > * {
+      flex-shrink: 0;
     }
 
     .sheet__top {
-      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      flex: none;
+      margin-inline: -8px;
+      padding: 10px var(--margin);
+      padding-top: calc(10px + env(safe-area-inset-top));
+      background: var(--bg);
+    }
+
+    .sheet__top .work__chips,
+    .sheet__go,
+    .sheet__nav :global(.btn) {
+      display: none;
     }
 
     .sheet__nav {
-      gap: 6px;
-      margin-left: auto;
+      flex: 1;
+      justify-content: space-between;
+      gap: 12px;
     }
 
     .sheet__count {
-      min-width: 6ch;
-      font-size: 11px;
+      min-width: 0;
+      font-size: 12px;
+      text-align: left;
     }
 
-    .sheet__go {
-      width: 36px;
-      height: 36px;
+    .sheet__x {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding-inline: 4px;
+      margin-right: -4px;
+      font-size: 13px;
     }
 
-    .sheet__top :global(.btn) {
-      height: 36px;
-      padding-inline: 14px;
+    .sheet__x span {
+      font-family: var(--font-sans);
+      font-size: 1.5rem;
+      font-weight: 300;
+      line-height: 1;
     }
+
+    /* El texto va primero; el botón de ver sitio, después de las piezas */
+    .sheet__bottom {
+      display: contents;
+    }
+
+    .sheet__text {
+      order: 1;
+      gap: 14px;
+      padding: 20px calc(var(--margin) - 8px) 32px;
+    }
+
+    .sheet__chips {
+      display: flex;
+    }
+
+    .sheet__name {
+      font-size: clamp(2.25rem, 11vw, 3rem);
+    }
+
+    .sheet__track {
+      order: 2;
+      flex-direction: column;
+      gap: 12px;
+      height: auto;
+      min-height: auto;
+      margin-inline: 0;
+      padding-inline: 0;
+      overflow: visible;
+      cursor: auto;
+    }
+
+    .sheet__track:focus-visible {
+      outline-offset: 4px;
+    }
+
+    .sheet__item {
+      order: var(--mo, 0);
+      width: 100%;
+      height: auto;
+    }
+
+    .sheet__item--video {
+      order: 0;
+    }
+
+    .sheet__item:not(.sheet__item--video) {
+      cursor: zoom-in;
+    }
+
+    /* Flota abajo mientras se recorren las piezas y se apoya al final */
+    .sheet__bottom :global(.btn--fill) {
+      position: sticky;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 3;
+      order: 3;
+      align-self: center;
+      margin-top: 24px;
+      box-shadow: 0 8px 24px rgba(20, 22, 26, 0.45);
+    }
+
+    .sheet :global(.sheet__next) {
+      order: 4;
+      display: inline-flex;
+      width: 100%;
+      height: 56px;
+      margin-top: 40px;
+    }
+  }
+
+  /* Captura ampliada (la crea src/scripts/works.ts): pantalla completa, zoom con dos dedos */
+  :global(.zoom) {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-modal) + 1);
+    background: var(--tinta);
+    color: var(--hueso);
+    touch-action: none;
+  }
+
+  :global(.zoom[hidden]) {
+    display: none;
+  }
+
+  :global(.zoom__img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform-origin: 0 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  :global(.zoom__close) {
+    position: absolute;
+    top: calc(10px + env(safe-area-inset-top));
+    right: var(--margin);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(20, 22, 26, 0.72);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  :global(.zoom__close span) {
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 300;
+    line-height: 1;
+  }
+
+  :global(.zoom__hint) {
+    position: absolute;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 50%;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: rgba(20, 22, 26, 0.72);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+    transition: opacity 0.4s var(--ease-out);
   }
 </style>
 

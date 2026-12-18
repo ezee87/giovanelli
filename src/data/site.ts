@@ -59,6 +59,8 @@ export const WORKS_TEXT = {
   lead: 'Una selección de sitios que diseñamos y desarrollamos.',
   button: 'Ver sitio ↗',
   close: 'Cerrar',
+  /** Al final del visor en el celular: "( Siguiente proyecto → )". */
+  next: 'Siguiente proyecto',
   concept: 'CONCEPT',
 } as const;
 
@@ -69,12 +71,25 @@ export const ABOUT = {
     'Hace más de 5 años que lo hago como profesión: la mayor parte como profesional independiente, y un tiempo dentro de una empresa de marketing digital.',
     'Para mí una web no es un folleto: es la primera conversación con tu cliente. Mi trabajo es que valga la pena tenerla.',
   ],
-  /** Métricas: la principal (calificación) sale de src/data/workana.ts. */
+  /**
+   * Métricas: la calificación sale de src/data/workana.ts y el plazo de la landing de
+   * src/data/budget.ts (TYPES.landing.days).
+   */
   metrics: {
     ratingLabel: '{n} calificaciones de clientes en Workana ↗',
-    repeatLabel: 'clientes que me contrataron más de una vez',
+    daysLabel: 'días hábiles hasta tu landing',
     years: { value: 5, prefix: '+', label: 'años haciendo webs' },
   },
+  /**
+   * Celular: las métricas como frase, una oración por línea. Las {claves} son los destacados
+   * (píldoras): {rating} = "5/5", {years} = "5 años", {days} = "5 a 10 días".
+   */
+  phrase: [
+    '{rating} en {reviews} calificaciones de Workana.',
+    'Más de {years} haciendo webs.',
+    'Tu landing en {days} hábiles.',
+  ],
+  phraseLink: 'Ver calificaciones',
   /**
    * Texto que se escribe solo en la segunda pastilla (frases del texto de arriba).
    * El espacio duro (\u00a0) mantiene "a los 13" junto: si no entra, corta después de "empecé".
@@ -139,5 +154,8 @@ export const FOOTER = {
   tagline: 'diseño y desarrollo web',
   /** Reloj en vivo con la hora de Argentina. */
   clockLabel: 'Hora en Argentina',
+  /** "Email +": abre el correo y copia la dirección. */
+  copied: 'copiado',
+  copiedLive: 'Email copiado al portapapeles',
   timeZone: 'America/Argentina/Buenos_Aires',
 } as const;
