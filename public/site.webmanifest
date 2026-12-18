@@ -1,0 +1,14 @@
+{
+  "name": "Giovanelli Studio",
+  "short_name": "Giovanelli",
+  "description": "Estudio digital que diseña y desarrolla sitios web a medida, con movimiento, para marcas y negocios profesionales.",
+  "lang": "es",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#14161A",
+  "theme_color": "#14161A",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

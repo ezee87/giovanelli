@@ -1,0 +1,815 @@
+---
+/**
+ * Trabajos: una fila por proyecto; al tocarla sube una hoja con el trabajo completo.
+ * - Fila: nombre + rubro a la izquierda y una tira de capturas a la derecha. Todas las imágenes
+ *   tienen el MISMO alto y el mismo borde superior; cada una con su proporción real (escritorio =
+ *   anchas, celular = angostas). La variedad sale de la mezcla, la cantidad y el margen inicial
+ *   (`pad`). La tira se corta en el borde derecho de la pantalla (en móvil: scroll).
+ * - Hoja (diálogo modal): sube desde abajo sin cubrir toda la pantalla, fondo tomate. Rubro y
+ *   ( Cerrar ) arriba; al medio una sola fila arrastrable con el recorrido completo del sitio
+ *   ({slug}-full.mp4, se carga recién al abrir, con controles propios) y TODAS las capturas al mismo
+ *   alto; abajo el nombre, la línea y ( Ver sitio ↗ ).
+ * Ninguna imagen se recorta: las medidas reales salen de public/works/manifest.json.
+ * El sitio solo se abre con "Ver sitio", nunca con un clic en la fila.
+ * Datos: src/data/works.ts y src/data/works-manifest.ts. Lógica: src/scripts/works.ts.
+ */
+import Pill from './Pill.astro';
+import { WORKS, workMedia, VIDEO_SIZE } from '../data/works';
+import { gallery, resolveStrip } from '../data/works-manifest';
+import { WORKS_TEXT } from '../data/site';
+
+const count = WORKS.length;
+const KIND_LABEL = { desktop: 'escritorio', mobile: 'celular' } as const;
+/** Capturas extra después de la composición de la tira (quedan cortadas por el borde). */
+const STRIP_EXTRA = 2;
+
+/**
+ * Ancho que ocupa una captura de escritorio en la tira (mismas cuentas que el CSS: alto = 78 % de la
+ * fila en escritorio, 75 % de rowH en móvil/táctil). Con pantallas densas el navegador elige la de 1600 px.
+ */
+const stripSizes = (rowH: number, ar: number) => {
+  const mobile = Math.round(rowH * 0.75 * ar);
+  const desktop = Math.round(rowH * 1.25 * 0.78 * ar); // el máximo de la fila (125 %)
+  return `(max-width: 767px) ${mobile}px, (hover: none) ${mobile}px, ${desktop}px`;
+};
+---
+
+<section id="trabajos" class="works section" data-bg="hueso" data-fg="tinta" aria-labelledby="trabajos-title">
+  <header class="works__head wrap">
+    <div class="works__title">
+      <h2 id="trabajos-title" class="works__h2" data-reveal="lines">{WORKS_TEXT.title}</h2>
+      <span class="works__count t-mono"><span aria-hidden="true">( {count} )</span><span class="visually-hidden">{count} trabajos</span></span>
+    </div>
+    <p class="works__lead">{WORKS_TEXT.lead}</p>
+  </header>
+
+  <ul class="works__list" data-works-list>
+    {
+      WORKS.map((work, i) => {
+        const media = workMedia(work.slug);
+        const shots = gallery(work.slug, work.strip);
+        // La composición y, a continuación, las 2 capturas que siguen en la galería: así la tira
+        // siempre llega al borde derecho y se corta ahí (aunque la composición sea corta).
+        const stripShots = shots.slice(0, resolveStrip(work.slug, work.strip).length + STRIP_EXTRA);
+        const sheetId = `work-sheet-${work.slug}`;
+        const prevWork = WORKS[(i - 1 + count) % count]!;
+        const nextWork = WORKS[(i + 1) % count]!;
+        const pos = (n: number) => String(n).padStart(2, '0');
+        const titleId = `work-sheet-title-${work.slug}`;
+        return (
+          <li class="work" data-work={i}>
+            <div
+              class="work__head"
+              style={`--row-h: ${work.rowH}; --pad: ${work.pad};`}
+              data-work-head
+              data-cursor="ver"
+              data-cursor-label="Abrir"
+              data-cursor-invert
+            >
+              <div class="work__info">
+                <h3 class="work__title">
+                  <button
+                    class="work__toggle"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded="false"
+                    aria-controls={sheetId}
+                    data-work-toggle
+                  >
+                    <span class="work__name">{work.name}</span>
+                  </button>
+                </h3>
+                <ul class="work__chips" aria-label="Rubro">
+                  <li class="chip t-mono">{work.category}</li>
+                  {work.concept && <li class="chip t-mono">{WORKS_TEXT.concept}</li>}
+                </ul>
+              </div>
+              <span class="work__plus t-mono" aria-hidden="true">
+                ( <span class="work__sign">+</span> )
+              </span>
+              <div class="work__strip" aria-hidden="true" data-work-strip>
+                {stripShots.map((shot) => (
+                  <span class={`work__shot work__shot--${shot.kind}`} style={`--ar: ${shot.w} / ${shot.h};`} data-work-shot>
+                    <img
+                      src={shot.sm}
+                      srcset={shot.kind === 'desktop' ? `${shot.sm} ${Math.round(shot.w / 2)}w, ${shot.src} ${shot.w}w` : undefined}
+                      sizes={shot.kind === 'desktop' ? stripSizes(work.rowH, shot.w / shot.h) : undefined}
+                      width={shot.kind === 'desktop' ? Math.round(shot.w / 2) : shot.w}
+                      height={shot.kind === 'desktop' ? Math.round(shot.h / 2) : shot.h}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div
+              class="sheet"
+              id={sheetId}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              data-work-sheet
+            >
+              <div class="sheet__backdrop" aria-hidden="true" data-sheet-close data-cursor="ver" data-cursor-label="Cerrar" />
+              <div class="sheet__panel" tabindex="-1" data-sheet-panel data-lenis-prevent>
+                <div class="sheet__top" data-sheet-reveal>
+                  <ul class="work__chips" aria-label="Rubro">
+                    <li class="chip t-mono">{work.category}</li>
+                    {work.concept && <li class="chip t-mono">{WORKS_TEXT.concept}</li>}
+                  </ul>
+                  <div class="sheet__nav">
+                    <button
+                      class="sheet__go t-mono"
+                      type="button"
+                      aria-label={`Trabajo anterior: ${prevWork.name}`}
+                      data-sheet-go="-1"
+                    >
+                      ←
+                    </button>
+                    <span class="sheet__count t-mono">
+                      <span aria-hidden="true">{pos(i + 1)} / {pos(count)}</span>
+                      <span class="visually-hidden">Trabajo {i + 1} de {count}</span>
+                    </span>
+                    <button
+                      class="sheet__go t-mono"
+                      type="button"
+                      aria-label={`Trabajo siguiente: ${nextWork.name}`}
+                      data-sheet-go="1"
+                    >
+                      →
+                    </button>
+                    <Pill text={WORKS_TEXT.close} aria-label={`Cerrar ${work.name}`} data-sheet-close data-sheet-first />
+                  </div>
+                </div>
+
+                <div
+                  class="sheet__track"
+                  tabindex="0"
+                  role="group"
+                  aria-label={`Recorrido e imágenes de ${work.name}. Usá las flechas izquierda y derecha para moverte.`}
+                  data-sheet-track
+                  data-cursor="ver"
+                  data-cursor-label="Arrastrá"
+                  data-cursor-invert
+                >
+                  <div class="sheet__item sheet__item--video" style={`--ar: ${VIDEO_SIZE.width} / ${VIDEO_SIZE.height};`} data-sheet-item>
+                    <video
+                      class="work__video"
+                      muted
+                      playsinline
+                      preload="none"
+                      width={VIDEO_SIZE.width}
+                      height={VIDEO_SIZE.height}
+                      aria-label={`Recorrido por el sitio de ${work.name}`}
+                      data-poster={media.poster}
+                      data-src={media.full}
+                      data-video
+                    />
+                    <div class="work__controls" data-controls data-cursor="default">
+                      <button class="work__play t-mono" type="button" aria-label="Pausar el video" data-play data-cursor="link">
+                        ( pausa )
+                      </button>
+                      <input
+                        class="work__seek"
+                        type="range"
+                        min="0"
+                        max="1000"
+                        step="1"
+                        value="0"
+                        aria-label="Posición del video"
+                        aria-valuetext="0:00"
+                        data-seek
+                        data-cursor="link"
+                      />
+                      <span class="work__time t-mono" data-time>0:00 / 0:00</span>
+                    </div>
+                  </div>
+                  {shots.map((shot, n) => (
+                    <div class="sheet__item" style={`--ar: ${shot.w} / ${shot.h};`} data-sheet-item>
+                      <img
+                        src={shot.sm}
+                        srcset={shot.kind === 'desktop' ? `${shot.sm} ${Math.round(shot.w / 2)}w, ${shot.src} ${shot.w}w` : undefined}
+                        sizes={shot.kind === 'desktop' ? '(max-width: 767px) 90vw, 60vw' : undefined}
+                        width={shot.kind === 'desktop' ? Math.round(shot.w / 2) : shot.w}
+                        height={shot.kind === 'desktop' ? Math.round(shot.h / 2) : shot.h}
+                        alt={`${work.name}: captura ${n + 1} de ${shots.length} (${KIND_LABEL[shot.kind]})`}
+                        loading="lazy"
+                        decoding="async"
+                        draggable="false"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div class="sheet__bottom" data-sheet-reveal>
+                  <div class="sheet__text">
+                    <h2 class="sheet__name" id={titleId}>{work.name}</h2>
+                    <p class="sheet__line">{work.line}</p>
+                  </div>
+                  <Pill
+                    text={WORKS_TEXT.button}
+                    href={work.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn--fill"
+                    aria-label={`Ver el sitio de ${work.name} (abre en una pestaña nueva)`}
+                  />
+                </div>
+              </div>
+            </div>
+          </li>
+        );
+      })
+    }
+  </ul>
+</section>
+
+<style>
+  /* Cabecera ----------------------------------------------------------------- */
+  .works__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px var(--gap);
+    margin-bottom: clamp(48px, 6vw, 96px);
+  }
+
+  .works__title {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6em;
+  }
+
+  /* El H2 manda: mucho más grande que los nombres de proyecto */
+  .works__h2 {
+    font-size: clamp(3.5rem, 9vw, 9rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  .works__count {
+    margin-top: 1em;
+  }
+
+  .works__lead {
+    max-width: 32ch;
+  }
+
+  /* Chips -------------------------------------------------------------------- */
+  .work__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    padding: 3px 8px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  /* Lista -------------------------------------------------------------------- */
+  .works__list {
+    border-top: 1px solid var(--linea);
+  }
+
+  .work {
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .work__head {
+    /* Alto de la fila: --row-h px a 1440 de ancho, escala con el ancho (70 %–125 %) */
+    --rh: clamp(calc(var(--row-h) * 0.7px), calc(var(--row-h) * 100vw / 1440), calc(var(--row-h) * 1.25px));
+    /* Todas las imágenes de la tira miden lo mismo de alto */
+    --shot-h: calc(var(--rh) * 0.78);
+    position: relative;
+    overflow: hidden; /* la tira se corta en el borde de la pantalla, no dentro de cada imagen */
+    transition: background-color var(--t-fast) var(--ease-out);
+  }
+
+  .work__info {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+
+  .work__title {
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+  }
+
+  /* El botón ocupa toda la fila: clic en cualquier parte la abre */
+  .work__toggle {
+    text-align: left;
+  }
+
+  .work__toggle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .work__toggle:focus-visible {
+    outline: none;
+  }
+
+  .work__head:has(.work__toggle:focus-visible) {
+    outline: 2px solid var(--fg);
+    outline-offset: -4px;
+  }
+
+  .work__name {
+    display: block;
+    font-weight: 500;
+    font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .work__plus {
+    white-space: nowrap;
+    pointer-events: none; /* el clic pasa al botón de la fila */
+  }
+
+  .work__sign {
+    display: inline-block;
+    transition: transform 0.6s var(--ease-out);
+  }
+
+  /* Tira: mismo alto y mismo borde superior; el ancho sale de la proporción real de cada captura */
+  .work__strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .work__shot {
+    flex: none;
+    display: block;
+    height: var(--shot-h);
+    aspect-ratio: var(--ar);
+    border-radius: 3px;
+    overflow: hidden; /* solo redondea las esquinas: la caja tiene la misma proporción que la imagen */
+    background: rgba(20, 22, 26, 0.06);
+  }
+
+  .work__shot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Hoja del trabajo ------------------------------------------------------------ */
+  /*
+   * Sube desde abajo sin cubrir toda la pantalla: arriba queda la página oscurecida.
+   * Fondo tomate, texto tinta. Arriba rubro y ( Cerrar ); al medio, el video y todas las
+   * capturas en una sola fila al mismo alto (cada una con su proporción real), que se
+   * arrastra; abajo el nombre, la línea y ( Ver sitio ↗ ).
+   * Con JS las hojas se mueven al final de <body> y se muestran de a una.
+   */
+  .sheet {
+    --sheet-top: clamp(56px, 11svh, 140px);
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: none;
+  }
+
+  .sheet.is-visible {
+    display: block;
+  }
+
+  .sheet__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 22, 26, 0.62);
+  }
+
+  .sheet__panel {
+    --bg: var(--tomate);
+    --fg: var(--tinta);
+    --linea: var(--linea-oscura);
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(20px, 3.4svh, 44px);
+    height: calc(100svh - var(--sheet-top));
+    padding: clamp(14px, 2.2svh, 24px) var(--margin) clamp(20px, 3.6svh, 40px);
+    border-radius: var(--radius-nav) var(--radius-nav) 0 0;
+    background: var(--bg);
+    color: var(--fg);
+    overflow: hidden auto; /* solo en pantallas muy bajas */
+    overscroll-behavior: contain;
+  }
+
+  .sheet__panel:focus {
+    outline: none;
+  }
+
+  /* El foco en tinta: el tomate de siempre no se ve sobre este fondo */
+  .sheet__panel :focus-visible {
+    outline-color: var(--tinta);
+  }
+
+  .sheet__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .sheet__top :global(.btn) {
+    height: 40px;
+    padding-inline: 18px;
+  }
+
+  /* Pasar de proyecto sin salir: ( ← ) 03 / 10 ( → ) junto a ( Cerrar ) */
+  .sheet__nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sheet__go {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--fg);
+    border-radius: 50%;
+    font-size: 1rem;
+    line-height: 1;
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .sheet__go:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+  }
+
+  .sheet__count {
+    min-width: 7ch;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .sheet__nav :global(.btn) {
+    margin-left: 8px;
+  }
+
+  /* La fila: sangra hasta los bordes de la pantalla y se corta en el derecho */
+  .sheet__track {
+    position: relative;
+    display: flex;
+    gap: clamp(12px, 1.3vw, 20px);
+    min-height: 0;
+    height: 100%;
+    margin-inline: calc(var(--margin) * -1);
+    padding-inline: var(--margin);
+    scroll-padding-inline: var(--margin);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .sheet__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sheet__track:focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: -2px;
+  }
+
+  .sheet__track.is-dragging {
+    cursor: grabbing;
+  }
+
+  .sheet__item {
+    position: relative;
+    flex: none;
+    height: 100%;
+    aspect-ratio: var(--ar);
+    border-radius: var(--radius-box);
+    overflow: hidden; /* solo redondea: la caja tiene la proporción de la imagen */
+    background: rgba(20, 22, 26, 0.08);
+  }
+
+  .sheet__item img,
+  .work__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    -webkit-user-drag: none;
+  }
+
+  .work__video {
+    background: var(--tinta-2);
+  }
+
+  .sheet__bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+  }
+
+  .sheet__text {
+    display: grid;
+    gap: 10px;
+  }
+
+  .sheet__name {
+    font-size: clamp(1.75rem, 3.3vw, 3.5rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+
+  .sheet__line {
+    max-width: 46ch;
+  }
+
+  .sheet__bottom :global(.btn--fill) {
+    --btn-bg: var(--tinta);
+    --btn-fg: var(--hueso);
+    --btn-bg-hover: var(--hueso);
+    --btn-fg-hover: var(--tinta);
+    flex: none;
+    border-color: var(--tinta);
+  }
+
+  /* Sin JS cada hoja queda visible debajo de su fila */
+  :global(html:not(.js)) .sheet {
+    position: static;
+    display: block;
+  }
+
+  :global(html:not(.js)) .sheet__backdrop,
+  :global(html:not(.js)) .sheet__nav {
+    display: none;
+  }
+
+  :global(html:not(.js)) .sheet__panel {
+    position: static;
+    height: auto;
+    border-radius: 0;
+  }
+
+  :global(html:not(.js)) .sheet__track {
+    height: min(56svh, 520px);
+  }
+
+  /* Controles del video */
+  .work__controls {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 28px 14px 12px;
+    background: linear-gradient(to top, rgba(20, 22, 26, 0.72), rgba(20, 22, 26, 0));
+    color: var(--hueso);
+    cursor: auto;
+  }
+
+  .work__play {
+    flex: none;
+    min-width: 11ch;
+    padding: 5px 12px;
+    border: 1px solid rgba(242, 237, 227, 0.6);
+    border-radius: 999px;
+    font-size: 12px;
+    white-space: nowrap;
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .work__play:hover {
+      background: var(--hueso);
+      color: var(--tinta);
+    }
+  }
+
+  .work__play:focus-visible,
+  .work__seek:focus-visible {
+    outline: 2px solid var(--hueso);
+    outline-offset: 2px;
+  }
+
+  .work__time {
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Barra de progreso: input range con estilo propio (accesible con teclado) */
+  .work__seek {
+    --p: 0%;
+    flex: 1;
+    min-width: 0;
+    height: 20px;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
+    touch-action: none;
+  }
+
+  .work__seek::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--hueso) var(--p), rgba(242, 237, 227, 0.28) var(--p));
+  }
+
+  .work__seek::-webkit-slider-thumb {
+    width: 12px;
+    height: 12px;
+    margin-top: -4.5px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--hueso);
+    -webkit-appearance: none;
+  }
+
+  .work__seek::-moz-range-track {
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--hueso) var(--p), rgba(242, 237, 227, 0.28) var(--p));
+  }
+
+  .work__seek::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--hueso);
+  }
+
+  /* Escritorio con mouse ------------------------------------------------------- */
+  @media (hover: hover) and (min-width: 768px) {
+    .work__head {
+      display: flex;
+      align-items: center;
+      height: var(--rh);
+      padding-inline: var(--margin);
+    }
+
+    .work__info {
+      width: 36%;
+    }
+
+    .work__plus {
+      position: absolute;
+      top: 50%;
+      left: 40%;
+      transform: translateY(-50%);
+    }
+
+    /* Zona de imágenes: del 46 % al borde derecho; la tira empieza --pad vw más adentro */
+    .work__strip {
+      position: absolute;
+      top: 0;
+      left: calc(46% + var(--pad) * 1vw);
+      height: 100%;
+      pointer-events: none;
+      transition: transform 0.6s var(--ease-out);
+    }
+
+    .work__head:hover {
+      background: rgba(20, 22, 26, 0.045);
+    }
+
+    .work__head:hover .work__strip {
+      transform: translateX(-14px);
+    }
+  }
+
+  /* Táctil o móvil: una columna ------------------------------------------------- */
+  @media (hover: none), (max-width: 767px) {
+    .work__head {
+      /* La tira mide un 75 % del alto de la fila de escritorio */
+      --rh: calc(var(--row-h) * 0.75px);
+      --shot-h: var(--rh);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px 16px;
+      padding: 24px var(--margin);
+    }
+
+    .work__plus {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: start;
+      padding-top: 0.35em;
+    }
+
+    /* Tira con scroll horizontal (por encima del botón para poder deslizarla) */
+    .work__strip {
+      position: relative;
+      z-index: 1;
+      grid-column: 1 / -1;
+      gap: 10px;
+      height: var(--rh);
+      margin-inline: calc(var(--margin) * -1);
+      /* el margen extra de cada proyecto, a la mitad para no desperdiciar pantalla */
+      padding-inline: calc(var(--margin) + var(--pad) * 0.5vw) var(--margin);
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--margin);
+      scrollbar-width: none;
+    }
+
+    .work__strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .work__shot {
+      scroll-snap-align: start;
+    }
+
+    .work__controls {
+      gap: 8px;
+      padding: 20px 8px 8px;
+    }
+
+    .work__play {
+      min-width: 0;
+      padding: 4px 9px;
+      font-size: 11px;
+    }
+
+    .work__time {
+      font-size: 11px;
+    }
+  }
+
+  /* Celular: la hoja toma el alto de su contenido; una captura de escritorio entra entera de ancho */
+  @media (max-width: 767px) {
+    .sheet__panel {
+      height: auto;
+      max-height: calc(100svh - 48px);
+    }
+
+    .sheet__track {
+      height: min(calc((100vw - 2 * var(--margin)) / 1.6), 48svh);
+    }
+
+    .sheet__bottom {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .sheet__top {
+      flex-wrap: wrap;
+    }
+
+    .sheet__nav {
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .sheet__count {
+      min-width: 6ch;
+      font-size: 11px;
+    }
+
+    .sheet__go {
+      width: 36px;
+      height: 36px;
+    }
+
+    .sheet__top :global(.btn) {
+      height: 36px;
+      padding-inline: 14px;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/works';
+</script>

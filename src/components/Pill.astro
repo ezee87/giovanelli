@@ -1,0 +1,24 @@
+---
+/**
+ * Botón píldora mono: muestra "( texto )" y en hover hace el swap vertical del texto.
+ * Renderiza un <a> si recibe href; si no, un <button>.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = {
+  text: string;
+  href?: string;
+  class?: string;
+} & Omit<HTMLAttributes<'a'> & HTMLAttributes<'button'>, 'class'>;
+
+const { text, href, class: className, ...rest } = Astro.props;
+const label = `( ${text} )`;
+const Tag = href ? 'a' : 'button';
+---
+
+<Tag class:list={['btn', className]} href={href} type={href ? undefined : 'button'} {...rest}>
+  <span class="btn__swap">
+    <span>{label}</span>
+    <span aria-hidden="true">{label}</span>
+  </span>
+</Tag>

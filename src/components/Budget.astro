@@ -1,0 +1,2040 @@
+---
+/**
+ * Presupuesto paso a paso (brief 7.5 y 9).
+ * - Izquierda: un paso por vez, siempre en el mismo lugar y con la misma altura. Arriba, el
+ *   progreso de 7 segmentos (los respondidos se tocan para volver; los siguientes están bloqueados).
+ *   Nada viene elegido: responder desbloquea el paso siguiente. Al terminar, el estado "( listo )".
+ * - Derecha: el ticket (tinta, bordes troquelados). Las líneas se imprimen al responder cada paso;
+ *   total con dígitos que ruedan ("desde" hasta completar), ahorro, plazo, mantenimiento y botones.
+ * - Mantenimiento: <dialog> centrado (hoja desde abajo en móvil).
+ * - Móvil: el ticket es una barra fija con el total que se abre como hoja.
+ * Datos y textos: src/data/budget.ts. Cálculo (sin DOM): src/scripts/budget-calc.ts.
+ * Interacción: src/scripts/budget.ts.
+ */
+import LogoMark from './LogoMark.astro';
+import {
+  ALWAYS_INCLUDED,
+  BUDGET_TEXT,
+  EXTRAS,
+  INCLUDED,
+  MAINTENANCE,
+  MAINTENANCE_DETAIL,
+  RUSH_RATE,
+  STEP_EXTRAS,
+  STEP_IDENTIDAD,
+  STEP_IDIOMAS,
+  STEP_MOVIMIENTO,
+  STEP_PLAZO,
+  STEP_TEXTOS,
+  STEP_TYPE,
+  TICKET_ROWS,
+  TYPES,
+  WIZARD,
+  offerActive,
+  offerDaysLeft,
+  type SiteType,
+  type TicketRowId,
+} from '../data/budget';
+import { STEP_IDS, calculate, daysLabel, formatUSD, startingTotal, DEFAULT_STATE } from '../scripts/budget-calc';
+
+const offer = offerActive();
+const daysLeft = offerDaysLeft();
+const start = startingTotal();
+const initial = calculate(DEFAULT_STATE);
+const typeKeys = Object.keys(TYPES) as SiteType[];
+const rowIds = Object.keys(TICKET_ROWS) as TicketRowId[];
+const usd = (n: number) => `${formatUSD(n)} USD`;
+/** "Sutil (incluido)." → "Sutil"; "Ya tengo mis textos." → "Ya tengo mis textos" */
+const plain = (title: string) => title.replace(/\s*\(incluido\)/, '').replace(/\.$/, '');
+const rushPct = `+${Math.round(RUSH_RATE * 100)} %`;
+const daysLeftText = (n: number) => (n === 1 ? '( queda 1 día )' : `( quedan ${n} días )`);
+const btn = (text: string) => `( ${text} )`;
+
+interface Option {
+  value: string;
+  title: string;
+  price: string;
+  text: string;
+}
+interface Choice {
+  id: 'textos' | 'identidad' | 'movimiento' | 'plazo';
+  legend: string;
+  options: Option[];
+}
+
+const choices: Record<Choice['id'], Choice> = {
+  textos: {
+    id: 'textos',
+    legend: STEP_TEXTOS.legend,
+    options: [
+      { value: 'own', title: plain(STEP_TEXTOS.own.title), price: INCLUDED, text: STEP_TEXTOS.own.text },
+      { value: 'extra', title: STEP_TEXTOS.extra.title, price: `+${EXTRAS.textos} USD`, text: STEP_TEXTOS.extra.text },
+    ],
+  },
+  identidad: {
+    id: 'identidad',
+    legend: STEP_IDENTIDAD.legend,
+    options: [
+      { value: 'own', title: plain(STEP_IDENTIDAD.own.title), price: INCLUDED, text: STEP_IDENTIDAD.own.text },
+      { value: 'extra', title: STEP_IDENTIDAD.extra.title, price: `+${EXTRAS.identidad} USD`, text: STEP_IDENTIDAD.extra.text },
+    ],
+  },
+  movimiento: {
+    id: 'movimiento',
+    legend: STEP_MOVIMIENTO.legend,
+    options: [
+      { value: 'sutil', title: plain(STEP_MOVIMIENTO.sutil.title), price: INCLUDED, text: STEP_MOVIMIENTO.sutil.text },
+      { value: 'avanzado', title: STEP_MOVIMIENTO.avanzado.title, price: `+${EXTRAS.movimientoAvanzado} USD`, text: STEP_MOVIMIENTO.avanzado.text },
+    ],
+  },
+  plazo: {
+    id: 'plazo',
+    legend: STEP_PLAZO.legend,
+    options: [
+      { value: 'normal', title: plain(STEP_PLAZO.normal.title), price: INCLUDED, text: STEP_PLAZO.normal.text },
+      { value: 'urgente', title: STEP_PLAZO.urgente.title, price: `${rushPct} (+${Math.round(start * RUSH_RATE)} USD)`, text: STEP_PLAZO.urgente.text },
+    ],
+  },
+};
+---
+
+<section
+  id="presupuesto"
+  class="budget section"
+  data-bg="hueso"
+  data-fg="tinta"
+  data-offer={offer ? 'on' : 'off'}
+  data-budget
+  aria-labelledby="presupuesto-title"
+>
+  <div class="wrap budget__wrap">
+    {/* Cabecera + pasos + ticket: alto de la pantalla menos la nav (entra sin scroll) */}
+    <div class="budget__fit">
+    <header class="budget__head">
+      <h2 id="presupuesto-title" class="budget__title" data-reveal="lines">{BUDGET_TEXT.title}</h2>
+      <div class="budget__intro">
+        <p class="budget__lead">{BUDGET_TEXT.lead}</p>
+        <p class="offer" data-offer-only>
+          <span class="offer__tag t-mono">[ {BUDGET_TEXT.offerTag} ]</span>
+          <span class="offer__text">{BUDGET_TEXT.offerText}</span>
+          <span class="offer__days t-mono" data-offer-days>{daysLeftText(daysLeft)}</span>
+        </p>
+      </div>
+    </header>
+
+    <form class="budget__grid" data-budget-form autocomplete="off" novalidate>
+      {/* Paso a paso ----------------------------------------------------------------- */}
+      <div class="wizard" data-wizard>
+        <nav class="progress" aria-label="Pasos del presupuesto">
+          <ol class="progress__list">
+            {
+              STEP_IDS.map((id, i) => (
+                <li>
+                  <button
+                    class:list={['progress__seg', { 'is-current': i === 0, 'is-locked': i > 0 }]}
+                    type="button"
+                    data-goto-step={i}
+                    aria-current={i === 0 ? 'step' : undefined}
+                    disabled={i > 0}
+                  >
+                    <span class="progress__bar" aria-hidden="true" />
+                    <span class="progress__name t-mono">
+                      <span class="visually-hidden">Paso {i + 1}: </span>
+                      {WIZARD.names[id]}
+                    </span>
+                  </button>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+        <p class="progress__count t-mono" aria-live="polite">
+          <span data-step-count>( 1 de 7 )</span>
+          <span class="progress__now" data-step-name>{WIZARD.names.tipo}</span>
+        </p>
+
+        <div class="stage" data-stage>
+          {/* 1. Tipo de sitio */}
+          <fieldset class="panel is-current" data-panel="0" id="budget-step-tipo">
+            <legend class="panel__legend">
+              <h3 class="panel__title" tabindex="-1" data-panel-title>{STEP_TYPE.legend}</h3>
+            </legend>
+            <div class="cards cards--3">
+              {
+                typeKeys.map((key) => {
+                  const type = TYPES[key];
+                  return (
+                    <label class="card card--type">
+                      <input class="card__input" type="radio" name="tipo" value={key} />
+                      <span class="card__head">
+                        <span class="card__mark" aria-hidden="true" />
+                        <span class="card__title">{STEP_TYPE.options[key].title}</span>
+                      </span>
+                      <span class="card__price">
+                        <s class="card__regular t-mono" data-offer-only>
+                          <span class="visually-hidden">Antes </span>
+                          {usd(type.regular)}
+                        </s>
+                        <span class="card__now">
+                          <span data-type-price data-price={type.price} data-regular={type.regular}>
+                            {formatUSD(offer ? type.price : type.regular)}
+                          </span>
+                          <span class="card__cur t-mono">USD</span>
+                        </span>
+                      </span>
+                      <span class="card__text">{STEP_TYPE.options[key].text}</span>
+                      <span class="card__days t-mono">entrega en {daysLabel(type.days)}</span>
+                    </label>
+                  );
+                })
+              }
+            </div>
+            <p class="panel__note t-mono">{BUDGET_TEXT.deadlinesNote}</p>
+          </fieldset>
+
+          {/* 2, 3, 4 y 7: dos opciones */}
+          {
+            (['textos', 'identidad', 'movimiento', 'plazo'] as const).map((id) => {
+              const c = choices[id];
+              const index = STEP_IDS.indexOf(id);
+              return (
+                <fieldset class="panel" data-panel={index} id={`budget-step-${id}`} inert>
+                  <legend class="panel__legend">
+                    <h3 class="panel__title" tabindex="-1" data-panel-title>
+                      {c.legend}
+                    </h3>
+                  </legend>
+                  <div class="cards">
+                    {c.options.map((opt) => (
+                      <label class="card">
+                        <input class="card__input" type="radio" name={id} value={opt.value} />
+                        <span class="card__head">
+                          <span class="card__mark" aria-hidden="true" />
+                          <span class="card__title">{opt.title}</span>
+                          <span
+                            class:list={['card__chip t-mono', { 'is-free': opt.price === INCLUDED }]}
+                            data-rush-chip={opt.value === 'urgente' ? '' : undefined}
+                          >
+                            {opt.price}
+                          </span>
+                        </span>
+                        <span class="card__text">{opt.text}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              );
+            })
+          }
+
+          {/* 5. Idiomas */}
+          <fieldset class="panel" data-panel="4" id="budget-step-idiomas" inert>
+            <legend class="panel__legend">
+              <h3 class="panel__title" tabindex="-1" data-panel-title>{STEP_IDIOMAS.legend}</h3>
+            </legend>
+            <div class="langs">
+              <div class="stepper">
+                <button class="stepper__btn" type="button" data-lang-step="-1" aria-label={STEP_IDIOMAS.remove} aria-disabled="true" aria-controls="budget-langs">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"></path></svg>
+                </button>
+                <output id="budget-langs" class="stepper__value" data-lang-value>
+                  <span class="roll" aria-hidden="true" data-roll="langs">0</span>
+                  <span class="visually-hidden" data-lang-live>0 idiomas adicionales</span>
+                </output>
+                <button class="stepper__btn" type="button" data-lang-step="1" aria-label={STEP_IDIOMAS.add} aria-controls="budget-langs">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"></path></svg>
+                </button>
+                <p class="card__chip langs__cost t-mono is-free" data-lang-cost>{INCLUDED}</p>
+              </div>
+              <p class="card__text langs__text">{STEP_IDIOMAS.text}</p>
+            </div>
+          </fieldset>
+
+          {/* 6. Extras */}
+          <fieldset class="panel" data-panel="5" id="budget-step-extras" inert>
+            <legend class="panel__legend">
+              <h3 class="panel__title" tabindex="-1" data-panel-title>{STEP_EXTRAS.legend}</h3>
+            </legend>
+            <div class="cards cards--1">
+              <label class="card card--check">
+                <input class="card__input" type="checkbox" name="blog" />
+                <span class="card__head">
+                  <span class="card__mark" aria-hidden="true">
+                    <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>
+                  </span>
+                  <span class="card__title">{STEP_EXTRAS.blog.title}</span>
+                  <span class="card__chip t-mono">+{EXTRAS.blog} USD</span>
+                </span>
+                <span class="card__text">{STEP_EXTRAS.blog.text}</span>
+              </label>
+            </div>
+          </fieldset>
+
+          {/* Listo */}
+          <div class="panel panel--done" data-panel="7" inert>
+            <p class="done__tag t-mono">( {WIZARD.doneTag} )</p>
+            <h3 class="done__title" tabindex="-1" data-panel-title>{WIZARD.doneTitle}</h3>
+            <p class="done__label t-mono">[ {WIZARD.nextTitle} ]</p>
+            <ol class="done__steps">
+              {
+                WIZARD.nextSteps.map((text, i) => (
+                  <li>
+                    <span class="done__num t-mono" aria-hidden="true">( {i + 1} )</span>
+                    <span>{text}</span>
+                  </li>
+                ))
+              }
+            </ol>
+            <button class="done__edit t-mono" type="button" data-edit>{btn(WIZARD.edit)}</button>
+          </div>
+        </div>
+
+        <div class="wizard__nav">
+          <button class="wiz-btn t-mono" type="button" data-back hidden>{btn(WIZARD.back)}</button>
+          <button class="wiz-btn wiz-btn--next t-mono" type="button" data-next hidden>{btn(WIZARD.next)}</button>
+        </div>
+      </div>
+
+      {/* Ticket ------------------------------------------------------------------------ */}
+      <div class="ticket-wrap" data-ticket-wrap>
+        <div id="presupuesto-ticket" class="ticket t-mono" data-ticket role="region" aria-label={BUDGET_TEXT.ticketTitle} tabindex="-1">
+          <div class="ticket__head">
+            <LogoMark class="ticket__logo" />
+            <span>[ presupuesto ]</span>
+            <span class="ticket__date" data-ticket-date></span>
+            <button class="ticket__close" type="button" data-ticket-close>( cerrar )</button>
+          </div>
+
+          <div class="ticket__body">
+            <ol class="ticket__lines" data-lines>
+              {
+                rowIds.map((id) => (
+                  <li class="ticket__line" data-line={id} inert>
+                    <button class="ticket__line-btn" type="button" data-line-go={STEP_IDS.indexOf(id === 'blog' ? 'extras' : id)}>
+                      <span class="ticket__cat">{TICKET_ROWS[id].label}</span>
+                      <span class="ticket__val" data-line-value />
+                      <span class="ticket__leader" aria-hidden="true" />
+                      <span class="ticket__amt" data-line-amount />
+                      <span class="visually-hidden">. Cambiar</span>
+                    </button>
+                  </li>
+                ))
+              }
+            </ol>
+            <p class="ticket__empty" data-ticket-empty>( {WIZARD.emptyTicket} )</p>
+          </div>
+
+          <div class="ticket__cut" aria-hidden="true"></div>
+
+          <div class="ticket__total">
+            <p class="ticket__label">total estimado, sin impuestos</p>
+            <p class="ticket__sum" aria-hidden="true">
+              <span class="ticket__from" data-total-from>desde</span>
+              <span class="roll" data-roll="total">{formatUSD(start)}</span>
+              <span class="ticket__cur">USD</span>
+            </p>
+            <p class="visually-hidden" aria-live="polite" data-total-live>Total estimado: desde {usd(start)}</p>
+            <p class="ticket__meta" data-offer-only>
+              <s class="ticket__regular"><span class="visually-hidden">Sin oferta: </span><span data-regular-total>{usd(initial.regularTotal)}</span></s>
+              <span class="ticket__save">vos ahorrás <span data-savings>{usd(initial.savings)}</span></span>
+            </p>
+            <p class="ticket__days" data-days>entrega según el tipo de sitio</p>
+            <span class="ticket__stamp" aria-hidden="true" data-stamp>[ listo ]</span>
+          </div>
+
+          <div class="ticket__maint">
+            <label class="mini-check">
+              <input class="card__input" type="checkbox" name="mantenimiento" />
+              <span class="mini-check__box" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg>
+              </span>
+              <span>mantenimiento <span class="ticket__muted">+{MAINTENANCE} USD/mes</span></span>
+            </label>
+            <span class="ticket__apart" data-maint-note>aparte del total</span>
+            <button class="ticket__help" type="button" aria-haspopup="dialog" aria-label="Qué incluye el mantenimiento mensual" data-maint-open>?</button>
+          </div>
+
+          <div class="ticket__actions">
+            <a class="btn btn--send" href="#presupuesto" data-send aria-disabled="true">
+              <span class="btn__swap"><span data-send-text>{btn('faltan 7 pasos')}</span><span aria-hidden="true" data-send-text>{btn('faltan 7 pasos')}</span></span>
+            </a>
+            <a class="btn btn--talk" href="#contacto" data-talk>
+              <span class="btn__swap"><span>{btn(BUDGET_TEXT.talkButton)}</span><span aria-hidden="true">{btn(BUDGET_TEXT.talkButton)}</span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </form>
+    </div>
+
+    {/* Siempre incluido ------------------------------------------------------------------ */}
+    <div class="included">
+      <h3 class="included__title">{ALWAYS_INCLUDED.title}</h3>
+      <ul class="included__list">
+        {
+          ALWAYS_INCLUDED.items.map((item) => (
+            <li>
+              <span class="included__mark t-mono" aria-hidden="true">( <span class="included__plus">+</span> )</span>
+              <span>{item}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  {/* Móvil: barra fija con el total, abre el ticket como hoja ------------------------------- */}
+  <div class="budget-bar" data-budget-bar inert>
+    <p class="budget-bar__total">
+      <span class="t-mono budget-bar__label">total estimado <span data-bar-from>desde</span></span>
+      <span class="budget-bar__value" data-bar-total>{usd(start)}</span>
+    </p>
+    <button class="budget-bar__go t-mono" type="button" data-ticket-open aria-controls="presupuesto-ticket" aria-expanded="false">( ver detalle )</button>
+  </div>
+  <div class="budget-scrim" data-ticket-scrim hidden></div>
+
+  {/* Mantenimiento ------------------------------------------------------------------------------ */}
+  <dialog class="maint" aria-labelledby="budget-maint-title" data-maint-dialog>
+    <div class="maint__inner">
+      <p class="maint__tag t-mono">[ mantenimiento mensual ]</p>
+      <h3 id="budget-maint-title" class="maint__title">{MAINTENANCE_DETAIL.title}</h3>
+      <div class="maint__cols">
+        <div>
+          <p class="maint__sub t-mono">( incluye )</p>
+          <ul class="maint__list">
+            {MAINTENANCE_DETAIL.items.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="maint__no">
+          <p class="maint__sub t-mono">( no incluye )</p>
+          <p>{MAINTENANCE_DETAIL.excludes}</p>
+        </div>
+      </div>
+      <p class="maint__fine t-mono">{MAINTENANCE_DETAIL.apart}</p>
+      <div class="maint__actions">
+        <button class="btn maint__add" type="button" data-maint-add>
+          <span class="btn__swap"><span data-maint-add-text>( Sumar mantenimiento )</span><span aria-hidden="true" data-maint-add-text>( Sumar mantenimiento )</span></span>
+        </button>
+        <button class="btn maint__close" type="button" data-maint-close>
+          <span class="btn__swap"><span>( Cerrar )</span><span aria-hidden="true">( Cerrar )</span></span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+</section>
+
+<style>
+  /* Sección: cabecera + pasos + ticket ocupan la pantalla menos la nav (sin scroll) ------------- */
+  .budget {
+    padding-top: 0;
+  }
+
+  .budget__wrap {
+    max-width: calc(1280px + 2 * var(--margin));
+  }
+
+  .budget[data-offer='off'] [data-offer-only] {
+    display: none !important;
+  }
+
+  /* #presupuesto queda justo debajo de la nav (motion.ts desplaza con 80 px de margen) */
+  .budget__fit {
+    display: flex;
+    flex-direction: column;
+    height: calc(100svh - 80px);
+    min-height: 500px;
+    max-height: 860px;
+    padding-block: clamp(8px, 2svh, 24px);
+  }
+
+  /* Cabecera en una fila: título a la izquierda, bajada y oferta a la derecha */
+  /* Cabecera con la misma grilla que pasos + ticket: la bajada y la oferta ocupan el ancho del ticket */
+  .budget__head {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+    gap: 12px var(--gap);
+    margin-bottom: clamp(12px, 2.4svh, 28px);
+  }
+
+  .budget__title {
+    grid-column: 1 / 8;
+    font-size: clamp(48px, 7svh, 80px);
+    line-height: 0.9;
+  }
+
+  .budget__intro {
+    grid-column: 8 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .budget__lead {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  /* Banda de oferta: etiqueta + texto arriba; los días abajo a la derecha */
+  .offer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 8px 14px;
+    border-radius: var(--radius-box);
+    background: var(--tomate);
+    color: var(--tinta);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .offer__tag,
+  .offer__days {
+    font-size: 12px;
+  }
+
+  .offer__days {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+
+  /* Dos columnas de la misma altura: el resto del alto disponible ------------------------------ */
+  .budget__grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--gap);
+  }
+
+  .wizard {
+    --title-fs: clamp(1.5rem, 2.2vw, 2.25rem);
+    --stage-gap: clamp(10px, 1.8svh, 24px);
+    grid-column: 1 / 8;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* El ticket se mide contra su propio alto (cqh): entra entero con cualquier alto */
+  .ticket-wrap {
+    grid-column: 8 / 13;
+    height: 100%;
+    min-height: 0;
+    container-type: size;
+    filter: drop-shadow(0 28px 36px rgba(20, 22, 26, 0.28)) drop-shadow(0 6px 10px rgba(20, 22, 26, 0.18));
+  }
+
+  /* Progreso --------------------------------------------------------------------------------- */
+  .progress {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .progress__list {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .progress__seg {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 0;
+    text-align: left;
+    color: var(--tinta);
+  }
+
+  .progress__bar {
+    display: block;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--linea-oscura);
+    transition: background-color var(--t-fast) var(--ease-out);
+  }
+
+  .progress__name {
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: color-mix(in srgb, var(--tinta) 70%, transparent);
+  }
+
+  .progress__seg.is-done .progress__bar {
+    background: var(--tinta);
+  }
+
+  .progress__seg.is-current .progress__bar {
+    background: var(--tomate);
+  }
+
+  .progress__seg.is-current .progress__name {
+    color: var(--tinta);
+  }
+
+  .progress__seg.is-locked {
+    cursor: not-allowed;
+  }
+
+  .progress__seg.is-locked .progress__name {
+    color: color-mix(in srgb, var(--tinta) 32%, transparent);
+  }
+
+  .progress__seg:not(:disabled, .is-current) {
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .progress__seg:not(:disabled, .is-current):hover .progress__name {
+      color: var(--tinta);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  /* "( 1 de 7 )" a la derecha, en la línea del título del paso */
+  .progress__count {
+    grid-row: 2;
+    grid-column: 2;
+    z-index: 1;
+    align-self: start;
+    margin-top: var(--stage-gap);
+    padding-left: 16px;
+    font-size: 12px;
+    line-height: calc(var(--title-fs) * 1.05);
+    white-space: nowrap;
+  }
+
+  .progress__now {
+    display: none;
+  }
+
+  /* Escenario: solo el paso actual ocupa lugar; los demás se superponen sin sumar alto.
+     Así Atrás / Siguiente quedan siempre a la misma distancia de la última opción. */
+  .stage {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    position: relative;
+    min-height: 0;
+    margin-top: var(--stage-gap);
+  }
+
+  .panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    visibility: hidden;
+  }
+
+  .panel.is-current,
+  .panel.is-leaving {
+    visibility: visible;
+  }
+
+  .panel.is-current {
+    position: relative;
+  }
+
+  .panel__legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 28px;
+    padding: 0 8.5rem 0 0; /* lugar para el contador de pasos */
+  }
+
+  .panel__legend + * {
+    clear: both;
+  }
+
+  .panel__title {
+    font-size: var(--title-fs);
+    line-height: 1.05;
+  }
+
+  .panel__title:focus,
+  .done__title:focus {
+    outline: none;
+  }
+
+  .panel__note {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--humo-oscuro);
+  }
+
+  /* Tarjetas ------------------------------------------------------------------------------------
+     El input real, invisible pero enfocable, cubre toda la tarjeta. */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .cards--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cards--1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: clamp(16px, 1.5vw, 22px);
+    border: 1px solid var(--linea-oscura);
+    border-radius: 8px;
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out),
+      border-color var(--t-fast) var(--ease-out),
+      transform var(--t-fast) var(--ease-out);
+  }
+
+  .card__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .card__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card__mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      border-color var(--t-fast) var(--ease-out);
+  }
+
+  .card--check .card__mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+  }
+
+  .card__mark svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--tinta);
+    stroke-width: 2;
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+    transition: stroke-dashoffset 0.35s var(--ease-out);
+  }
+
+  .card__title {
+    flex: 1;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  .card__chip {
+    flex: none;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .card__chip.is-free {
+    color: color-mix(in srgb, currentColor 60%, transparent);
+  }
+
+  .card__text {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: color-mix(in srgb, currentColor 72%, transparent);
+  }
+
+  .card:has(.card__input:checked) {
+    border-color: var(--tinta);
+    background: var(--tinta);
+    color: var(--hueso);
+  }
+
+  .card:has(.card__input:checked) .card__mark {
+    border-color: var(--tomate);
+    background: var(--tomate);
+  }
+
+  .card:has(.card__input:checked) .card__mark svg {
+    stroke-dashoffset: 0;
+  }
+
+  @media (hover: hover) {
+    .card:hover:not(:has(.card__input:checked)) {
+      border-color: var(--tinta);
+      transform: translateY(-2px);
+    }
+  }
+
+  .card:has(.card__input:focus-visible),
+  .mini-check:has(.card__input:focus-visible) .mini-check__box {
+    outline: 2px solid var(--tinta);
+    outline-offset: 3px;
+  }
+
+  .mini-check:has(.card__input:focus-visible) .mini-check__box {
+    outline-color: var(--hueso);
+  }
+
+  /* Paso 1: tres tarjetas verticales */
+  .card--type {
+    gap: 8px;
+  }
+
+  .card--type .card__title {
+    font-size: clamp(1.125rem, 1.45vw, 1.375rem);
+    line-height: 1.1;
+  }
+
+  .card__price {
+    display: grid;
+    gap: 2px;
+  }
+
+  .card__regular {
+    font-size: 12px;
+    color: var(--tomate);
+    text-decoration-thickness: 1px;
+  }
+
+  .card__now {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: clamp(2rem, 2.7vw, 2.75rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card__cur {
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .card__days {
+    margin-top: auto;
+    font-size: 11px;
+    color: color-mix(in srgb, currentColor 70%, transparent);
+  }
+
+  /* Paso 5: idiomas */
+  .langs {
+    display: grid;
+    gap: 16px;
+    padding: clamp(18px, 1.6vw, 24px);
+    border: 1px solid var(--linea-oscura);
+    border-radius: 8px;
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .stepper__btn {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--tinta);
+    border-radius: 50%;
+    color: var(--tinta);
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out),
+      opacity var(--t-fast) var(--ease-out);
+  }
+
+  .stepper__btn svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  @media (hover: hover) {
+    .stepper__btn:not([aria-disabled='true']):hover {
+      background: var(--tinta);
+      color: var(--hueso);
+    }
+  }
+
+  .stepper__btn[aria-disabled='true'] {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .stepper__value {
+    min-width: 1ch;
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .langs__cost {
+    margin-left: 8px;
+    font-size: 13px;
+  }
+
+  .langs__text {
+    max-width: 60ch;
+  }
+
+  /* Listo */
+  .panel--done {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .done__tag {
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--tomate);
+    font-size: 13px;
+  }
+
+  .done__title {
+    font-size: clamp(2rem, 3.2vw, 3.25rem);
+    line-height: 1;
+  }
+
+  .done__label {
+    margin-top: clamp(4px, 1.5svh, 16px);
+    font-size: 12px;
+    color: var(--humo-oscuro);
+  }
+
+  .done__steps {
+    display: grid;
+    gap: 10px;
+    max-width: 46ch;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+  }
+
+  .done__steps li {
+    display: grid;
+    grid-template-columns: 5ch minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .done__num {
+    font-size: 13px;
+    color: var(--tomate);
+  }
+
+  .done__edit {
+    min-height: 32px;
+    margin-top: clamp(4px, 1.5svh, 16px);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* Botonera del paso: va justo debajo de las opciones, siempre con la misma distancia */
+  .wizard__nav {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+    margin-top: 28px;
+  }
+
+  .wiz-btn {
+    min-height: 44px;
+    padding-inline: 18px;
+    border: 1px solid var(--tinta);
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    white-space: nowrap;
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out);
+  }
+
+  .wiz-btn--next {
+    margin-left: auto;
+    background: var(--tinta);
+    color: var(--hueso);
+  }
+
+  @media (hover: hover) {
+    .wiz-btn:hover {
+      background: var(--tinta);
+      color: var(--hueso);
+    }
+
+    .wiz-btn--next:hover {
+      background: var(--tomate);
+      border-color: var(--tomate);
+      color: var(--tinta);
+    }
+  }
+
+  .wiz-btn[hidden] {
+    display: none;
+  }
+
+  /* Ticket ---------------------------------------------------------------------------------------
+     Tinta, bordes superior e inferior troquelados (máscara), corte punteado antes del total. */
+  .ticket {
+    --tk-pad: clamp(22px, 2vw, 30px);
+    --notch: 7px;
+    --notch-step: 20px;
+    --muted: color-mix(in srgb, var(--hueso) 62%, transparent);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2cqh;
+    height: 100%;
+    /* abajo: 28 px libres como mínimo entre el último botón y el borde (dentado incluido) */
+    padding: calc(var(--notch) + 2.8cqh) var(--tk-pad) max(28px, calc(var(--notch) + 3cqh));
+    background: var(--tinta);
+    color: var(--hueso);
+    font-size: 12px;
+    line-height: 1.4;
+    mask:
+      radial-gradient(circle var(--notch) at 50% 0, #0000 97%, #000) 50% 0 / var(--notch-step) 51% repeat-x,
+      radial-gradient(circle var(--notch) at 50% 100%, #0000 97%, #000) 50% 100% / var(--notch-step) 51% repeat-x;
+  }
+
+  .ticket:focus {
+    outline: none;
+  }
+
+  .ticket__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+  }
+
+  .ticket__head :global(.ticket__logo) {
+    --mark-bar: var(--hueso);
+    width: 22px;
+    height: auto;
+  }
+
+  .ticket__date {
+    margin-left: auto;
+  }
+
+  .ticket__close {
+    display: none;
+  }
+
+  .ticket__body {
+    position: relative;
+    padding-block: 1.5cqh;
+    border-top: 1px solid color-mix(in srgb, var(--hueso) 18%, transparent);
+  }
+
+  /* 7 lugares fijos: el alto no cambia al ir respondiendo */
+  .ticket__line {
+    height: 3.6cqh;
+    min-height: 16px;
+  }
+
+  .ticket__line-btn {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: calc(100% + 12px);
+    height: 100%;
+    margin-inline: -6px;
+    padding-inline: 6px;
+    border-radius: 3px;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    clip-path: inset(0 100% 0 0);
+  }
+
+  /* "Se imprime": se descubre de izquierda a derecha */
+  .ticket__line.is-printed .ticket__line-btn {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 0.3s steps(16, end);
+  }
+
+  .ticket__line.is-changed .ticket__line-btn {
+    animation: line-flash 1.1s var(--ease-out);
+  }
+
+  @keyframes line-flash {
+    0%,
+    30% {
+      background: color-mix(in srgb, var(--tomate) 38%, transparent);
+    }
+    100% {
+      background: transparent;
+    }
+  }
+
+  .ticket__cat {
+    flex: none;
+    width: 11.5ch;
+  }
+
+  .ticket__val {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--muted);
+  }
+
+  .ticket__leader {
+    flex: 1;
+    min-width: 10px;
+    border-bottom: 1px dotted color-mix(in srgb, var(--hueso) 32%, transparent);
+    transform: translateY(-4px);
+  }
+
+  .ticket__amt {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ticket__amt.is-free {
+    color: var(--muted);
+  }
+
+  @media (hover: hover) {
+    .ticket__line-btn:hover {
+      background: color-mix(in srgb, var(--hueso) 9%, transparent);
+    }
+  }
+
+  .ticket__line-btn:focus-visible {
+    outline: 2px solid var(--hueso);
+    outline-offset: 0;
+  }
+
+  .ticket__empty {
+    position: absolute;
+    inset: 50% 0 auto;
+    translate: 0 -50%;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .ticket__empty[hidden] {
+    display: none;
+  }
+
+  /* Corte punteado con dos muescas a los lados */
+  .ticket__cut {
+    position: relative;
+    flex: none;
+    height: 14px;
+    margin-inline: calc(var(--tk-pad) * -1);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--hueso) 40%, transparent) 50%, transparent 0) 50% 50% / 10px 1px repeat-x;
+    background-clip: content-box;
+    padding-inline: 16px;
+  }
+
+  .ticket__cut::before,
+  .ticket__cut::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--bg);
+    translate: 0 -50%;
+  }
+
+  .ticket__cut::before {
+    left: -9px;
+  }
+
+  .ticket__cut::after {
+    right: -9px;
+  }
+
+  .ticket__total {
+    position: relative;
+  }
+
+  .ticket__label {
+    color: var(--muted);
+  }
+
+  .ticket__from {
+    align-self: center;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--hueso);
+  }
+
+  .ticket__from[hidden] {
+    display: none;
+  }
+
+  .ticket__sum {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-block: 4px 6px;
+    font-family: var(--font-sans);
+    font-size: clamp(56px, min(8vw, 15cqh), 128px);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.92;
+    color: var(--tomate);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ticket__cur {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .ticket__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+
+  .ticket__regular {
+    color: var(--muted);
+  }
+
+  .ticket__save {
+    color: var(--tomate);
+  }
+
+  .ticket__days {
+    color: var(--muted);
+  }
+
+  /* Sello "[ listo ]": cae una vez al completar */
+  .ticket__stamp {
+    position: absolute;
+    top: 6px;
+    right: -4px;
+    padding: 6px 12px;
+    border: 2px solid var(--tomate);
+    border-radius: 6px;
+    color: var(--tomate);
+    font-size: 17px;
+    letter-spacing: 0.04em;
+    rotate: -12deg;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .ticket__stamp.is-on {
+    opacity: 0.92;
+    visibility: visible;
+  }
+
+  .ticket__maint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 1.8cqh;
+    border-top: 1px solid color-mix(in srgb, var(--hueso) 18%, transparent);
+  }
+
+  .mini-check {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mini-check__box {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--hueso);
+    border-radius: 4px;
+    transition: background-color var(--t-fast) var(--ease-out);
+  }
+
+  .mini-check__box svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: var(--tinta);
+    stroke-width: 2;
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+    transition: stroke-dashoffset 0.35s var(--ease-out);
+  }
+
+  .mini-check:has(.card__input:checked) .mini-check__box {
+    border-color: var(--tomate);
+    background: var(--tomate);
+  }
+
+  .mini-check:has(.card__input:checked) .mini-check__box svg {
+    stroke-dashoffset: 0;
+  }
+
+  .ticket__muted {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .ticket__apart {
+    margin-left: auto;
+    color: var(--muted);
+    visibility: hidden;
+  }
+
+  .ticket__maint:has(.card__input:checked) .ticket__apart {
+    visibility: visible;
+  }
+
+  .ticket__help {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    border: 1px solid var(--hueso);
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--hueso);
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out);
+  }
+
+  .ticket__apart + .ticket__help {
+    margin-left: 0;
+  }
+
+  @media (hover: hover) {
+    .ticket__help:hover {
+      background: var(--hueso);
+      color: var(--tinta);
+    }
+  }
+
+  .ticket__help:focus-visible {
+    outline-color: var(--hueso);
+  }
+
+  .ticket__actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .ticket__actions .btn {
+    width: 100%;
+    height: clamp(38px, 8cqh, 48px);
+  }
+
+  /* Botones del ticket y del estado listo */
+  .btn--send {
+    --btn-fg: var(--tinta);
+    --btn-bg: var(--tomate);
+    --btn-fg-hover: var(--tinta);
+    --btn-bg-hover: var(--hueso);
+    border-color: var(--tomate);
+  }
+
+  .btn--send[aria-disabled='true'] {
+    --btn-bg: transparent;
+    --btn-bg-hover: transparent;
+    --btn-fg-hover: currentColor;
+    border-style: dashed;
+    border-color: color-mix(in srgb, currentColor 40%, transparent);
+    color: color-mix(in srgb, currentColor 60%, transparent);
+    cursor: not-allowed;
+  }
+
+  .ticket .btn--send[aria-disabled='true'] {
+    color: var(--muted);
+  }
+
+  .btn--send[aria-disabled='true'] .btn__swap > span {
+    transform: none !important;
+  }
+
+  .btn--send[aria-disabled='true'] .btn__swap > span + span {
+    visibility: hidden;
+  }
+
+  .ticket .btn--talk {
+    --btn-fg: var(--hueso);
+    --btn-fg-hover: var(--tinta);
+    --btn-bg-hover: var(--hueso);
+  }
+
+
+  .ticket .btn:focus-visible {
+    outline-color: var(--hueso);
+  }
+
+  /* Dígitos que ruedan (las columnas las arma src/scripts/budget.ts) */
+  .roll {
+    display: inline-flex;
+  }
+
+  .roll :global(.roll__col) {
+    display: inline-block;
+    height: 1em;
+    overflow: hidden;
+    line-height: 1;
+  }
+
+  /* Las mueve GSAP: sin transición CSS (la de reduced-motion de base.css también) */
+  .roll :global(.roll__stack) {
+    display: block;
+    transition: none !important;
+  }
+
+  .roll :global(.roll__stack > span) {
+    display: block;
+    height: 1em;
+  }
+
+  /* Siempre incluido --------------------------------------------------------------------------- */
+  .included {
+    margin-top: clamp(56px, 9svh, 110px);
+  }
+
+  .included__title {
+    margin-bottom: 20px;
+    font-size: clamp(1.375rem, 1.9vw, 1.875rem);
+  }
+
+  .included__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px var(--gap);
+  }
+
+  /* Cada ítem: tarjeta tinta fija; al pasar el mouse se vuelve tomate y el "+" gira */
+  .included__list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 20px;
+    border-radius: 8px;
+    background: var(--tinta);
+    color: var(--hueso);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out),
+      transform var(--t-fast) var(--ease-out);
+  }
+
+  .included__mark {
+    font-size: 12px;
+    line-height: 1.8;
+    white-space: nowrap;
+    color: var(--tomate);
+    transition: color var(--t-fast) var(--ease-out);
+  }
+
+  .included__plus {
+    display: inline-block;
+    transition: transform 0.45s var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .included__list li:hover {
+      background: var(--tomate);
+      color: var(--tinta);
+      transform: translateY(-3px);
+    }
+
+    .included__list li:hover .included__mark {
+      color: var(--tinta);
+    }
+
+    .included__list li:hover .included__plus {
+      transform: rotate(90deg);
+    }
+  }
+
+  /* Mantenimiento: diálogo ------------------------------------------------------------------------ */
+  .maint {
+    width: min(560px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100svh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--hueso);
+    color: var(--tinta);
+    box-shadow: 0 40px 80px -30px rgba(20, 22, 26, 0.6);
+    overscroll-behavior: contain;
+  }
+
+  .maint[open] {
+    animation: maint-in 0.4s var(--ease-out);
+  }
+
+  .maint::backdrop {
+    background: rgba(20, 22, 26, 0.55);
+    backdrop-filter: blur(6px);
+    animation: maint-fade 0.4s var(--ease-out);
+  }
+
+  @keyframes maint-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  @keyframes maint-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .maint__inner {
+    display: grid;
+    gap: 18px;
+    padding: clamp(24px, 3vw, 36px);
+  }
+
+  .maint__tag {
+    font-size: 12px;
+    color: var(--humo-oscuro);
+  }
+
+  .maint__title {
+    margin-top: -10px;
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    line-height: 1;
+  }
+
+  .maint__cols {
+    display: grid;
+    gap: 18px;
+  }
+
+  .maint__sub {
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
+  .maint__list {
+    display: grid;
+    gap: 7px;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .maint__list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .maint__list li::before {
+    content: '+';
+    font-family: var(--font-mono);
+    color: var(--tomate);
+  }
+
+  .maint__no {
+    padding: 14px 16px;
+    border: 1px dashed color-mix(in srgb, var(--tinta) 35%, transparent);
+    border-radius: 6px;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .maint__fine {
+    font-size: 12px;
+    color: var(--humo-oscuro);
+  }
+
+  .maint__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Texto tinta sobre tomate (AA); en hover, hueso sobre tinta. Solo variables: así el hover de .btn funciona */
+  .maint__add {
+    --btn-fg: var(--tinta);
+    --btn-bg: var(--tomate);
+    --btn-bg-hover: var(--tinta);
+    --btn-fg-hover: var(--hueso);
+    border-color: var(--tomate);
+  }
+
+  .maint__close {
+    --btn-fg: var(--tinta);
+    --btn-bg-hover: var(--tinta);
+    --btn-fg-hover: var(--hueso);
+  }
+
+  /* Barra y hoja (móvil y tablet) ------------------------------------------------------------------ */
+  .budget-bar,
+  .budget-scrim {
+    display: none;
+  }
+
+  /* Ticket en escritorio: más aire entre las líneas del detalle y entre mantenimiento y botones */
+  @media (min-width: 1024px) {
+    .ticket__body {
+      padding-block: 2cqh;
+    }
+
+    .ticket__maint {
+      padding-top: 2cqh;
+    }
+
+    .ticket__actions {
+      margin-top: 0.4cqh;
+      gap: 1.4cqh;
+    }
+  }
+
+
+  /* Pantallas bajas: menos aire y total más chico antes de cortar nada */
+  @media (min-width: 1024px) and (max-height: 760px) {
+    .panel__legend {
+      margin-bottom: 18px;
+    }
+
+    .wizard {
+      --title-fs: 1.375rem;
+    }
+
+    .panel__note {
+      margin-top: 8px;
+      font-size: 11px;
+    }
+
+    .card {
+      gap: 6px;
+      padding: 12px 14px;
+    }
+
+    .card__text {
+      font-size: 0.8125rem;
+      line-height: 1.35;
+    }
+
+    .card--type {
+      gap: 6px;
+    }
+
+    .card__price {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 8px;
+    }
+
+    .card__regular {
+      order: 2;
+    }
+
+    .card__now {
+      font-size: 1.75rem;
+    }
+
+    .stepper__btn {
+      width: 44px;
+      height: 44px;
+    }
+
+    .langs {
+      gap: 12px;
+      padding: 16px 18px;
+    }
+
+    .done__title {
+      font-size: 2rem;
+    }
+
+    .done__steps {
+      font-size: 1rem;
+      gap: 6px;
+    }
+
+    .wizard__nav,
+    .wiz-btn {
+      min-height: 40px;
+    }
+
+    .wizard__nav {
+      margin-top: 20px;
+    }
+
+    .ticket {
+      gap: 0.9cqh;
+      line-height: 1.3;
+    }
+
+    .ticket__body {
+      padding-block: 1.6cqh;
+    }
+
+    .ticket__line {
+      height: 3.2cqh;
+      min-height: 15px;
+    }
+
+    .ticket__maint {
+      padding-top: 1.8cqh;
+    }
+
+    .ticket__actions {
+      margin-top: 0.4cqh;
+      gap: 1.2cqh;
+    }
+
+    .ticket__sum {
+      font-size: clamp(48px, min(8vw, 13cqh), 128px);
+    }
+
+    .ticket__actions .btn {
+      height: clamp(34px, 7.5cqh, 40px);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .budget__fit {
+      display: block;
+      height: auto;
+      min-height: 0;
+      max-height: none;
+      padding-top: clamp(16px, 3svh, 32px);
+    }
+
+    .budget__head {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .offer {
+      grid-template-columns: auto minmax(0, 1fr);
+      white-space: normal;
+    }
+
+    .wizard {
+      grid-column: 1 / -1;
+    }
+
+    .wizard {
+      /* que la barra fija no tape los botones del paso */
+      margin-bottom: 8px;
+    }
+
+    .ticket-wrap {
+      container-type: normal;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: var(--z-modal);
+      height: auto;
+      max-height: 90svh;
+      padding: 0 10px calc(10px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      transform: translateY(105%);
+      visibility: hidden;
+      transition:
+        transform 0.5s var(--ease-out),
+        visibility 0s linear 0.5s;
+    }
+
+    .ticket-wrap.is-open {
+      transform: translateY(0);
+      visibility: visible;
+      transition:
+        transform 0.5s var(--ease-out),
+        visibility 0s;
+    }
+
+    .ticket {
+      height: auto;
+      gap: 12px;
+    }
+
+    .ticket__line {
+      height: 22px;
+    }
+
+    .ticket__maint {
+      margin-top: 4px;
+    }
+
+    .ticket__close {
+      display: block;
+      min-height: 32px;
+      margin-left: 12px;
+      color: var(--hueso);
+    }
+
+    .ticket__close:focus-visible {
+      outline-color: var(--hueso);
+    }
+
+    .ticket__sum {
+      font-size: clamp(64px, 19vw, 96px);
+    }
+
+    .budget-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: calc(var(--z-modal) - 1);
+      display: block;
+      background: rgba(20, 22, 26, 0.5);
+      backdrop-filter: blur(4px);
+    }
+
+    .budget-scrim[hidden] {
+      display: none;
+    }
+
+    .included__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .budget-bar {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: var(--z-backdrop);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 64px;
+      padding-inline: 18px 8px;
+      border-radius: var(--radius-nav);
+      background: var(--tinta);
+      color: var(--hueso);
+      visibility: hidden;
+      transform: translateY(calc(100% + 20px));
+      transition:
+        transform 0.5s var(--ease-out),
+        visibility 0s linear 0.5s;
+    }
+
+    .budget-bar.is-visible {
+      visibility: visible;
+      transform: translateY(0);
+      transition:
+        transform 0.5s var(--ease-out),
+        visibility 0s;
+    }
+
+    .budget-bar__total {
+      display: grid;
+      line-height: 1.15;
+    }
+
+    .budget-bar__label {
+      font-size: 11px;
+      color: color-mix(in srgb, var(--hueso) 65%, transparent);
+    }
+
+    .budget-bar__value {
+      font-size: 1.375rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--tomate);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .budget-bar__go {
+      display: flex;
+      align-items: center;
+      height: 48px;
+      padding-inline: 16px;
+      border: 1px solid color-mix(in srgb, var(--hueso) 40%, transparent);
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      color: var(--hueso);
+    }
+
+    .budget-bar__go:focus-visible {
+      outline-color: var(--hueso);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .budget__head {
+      gap: 14px;
+    }
+
+    /* en móvil el contador vuelve a la fila del progreso (los nombres van ocultos) */
+    .progress {
+      grid-column: 1;
+    }
+
+    .progress__count {
+      grid-row: 1;
+      margin-top: 0;
+      padding-top: 6px;
+      line-height: 1.3;
+    }
+
+    .panel__legend {
+      padding-right: 0;
+    }
+
+    .progress__list {
+      gap: 4px;
+    }
+
+    .progress__now {
+      display: inline;
+      margin-left: 6px;
+      color: var(--humo-oscuro);
+    }
+
+    .progress__name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .cards,
+    .cards--3 {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .card {
+      gap: 8px;
+      padding: 14px 16px;
+    }
+
+    /* Tipo compacto: nombre y precio en una fila */
+    .card--type {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 12px;
+    }
+
+    .card--type .card__head,
+    .card--type .card__text,
+    .card--type .card__days {
+      grid-column: 1;
+    }
+
+    .card--type .card__price {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      justify-items: end;
+    }
+
+    .card--type .card__text {
+      grid-row: 2;
+    }
+
+    .card--type .card__days {
+      grid-column: 1 / -1;
+    }
+
+    .card__now {
+      font-size: 1.75rem;
+    }
+
+    .maint {
+      width: 100%;
+      max-height: 88svh;
+      margin: auto 0 0;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .maint[open] {
+      animation: maint-sheet 0.45s var(--ease-out);
+    }
+
+    @keyframes maint-sheet {
+      from {
+        transform: translateY(100%);
+      }
+    }
+
+    .included__list {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticket__line.is-changed .ticket__line-btn,
+    .maint[open],
+    .maint::backdrop {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/budget';
+</script>

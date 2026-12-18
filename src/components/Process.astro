@@ -1,0 +1,193 @@
+---
+/**
+ * Proceso: a la izquierda el título (sticky en escritorio); a la derecha los 6 pasos.
+ * El paso que cruza el 55 % de la pantalla se resalta (número en tomate) y una línea
+ * vertical se rellena con el scroll. Con el mouse encima, el fondo del paso se vuelve un
+ * líquido con "moléculas" que se deforma alrededor del cursor (WebGL, src/scripts/process-fx.ts),
+ * siempre oscuro para que el texto se lea igual.
+ * Animación en src/scripts/process.ts.
+ */
+import { PROCESS_TEXT, PROCESS_STEPS } from '../data/process';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section id="proceso" class="process section" data-bg="tinta" data-fg="hueso" aria-labelledby="proceso-title">
+  <div class="process__grid wrap">
+    <div class="process__intro">
+      <div class="process__sticky">
+        <h2 id="proceso-title" class="t-h2" data-reveal="lines">{PROCESS_TEXT.title}</h2>
+        <p class="process__lead">{PROCESS_TEXT.lead}</p>
+      </div>
+    </div>
+
+    <div class="process__steps" data-process-steps>
+      <span class="process__track" aria-hidden="true">
+        <span class="process__fill" data-process-fill></span>
+      </span>
+      <ol class="process__list">
+        {
+          PROCESS_STEPS.map((step, i) => (
+            <li class="step" data-step>
+              <span class="step__num t-mono" aria-hidden="true">{pad(i + 1)}</span>
+              <h3 class="step__title t-h3">
+                <span class="visually-hidden">Paso {i + 1}: </span>
+                {step.title}
+              </h3>
+              <p class="step__text">{step.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+
+</section>
+
+<style>
+  .process__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gap);
+  }
+
+  .process__intro {
+    grid-column: 1 / 6;
+  }
+
+  .process__sticky {
+    position: sticky;
+    top: 18vh;
+  }
+
+  .process__lead {
+    max-width: 36ch;
+    margin-top: clamp(20px, 2.4vw, 36px);
+    color: color-mix(in srgb, var(--fg) 72%, transparent);
+  }
+
+  /* Pasos -------------------------------------------------------------------- */
+  .process__steps {
+    position: relative;
+    grid-column: 7 / 13;
+    padding-left: clamp(24px, 3vw, 48px);
+  }
+
+  .process__track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    background: var(--linea);
+  }
+
+  .process__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--hueso);
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+
+  :global(html:not(.js)) .process__fill {
+    transform: none;
+  }
+
+  .step {
+    position: relative;
+    display: grid;
+    align-content: center;
+    gap: 16px;
+    min-height: 62vh;
+    padding-block: 48px;
+    border-top: 1px solid var(--linea);
+    transition: opacity 0.4s var(--ease-out);
+  }
+
+  /* Sin línea arriba del paso 1 */
+  .step:first-child {
+    border-top: 0;
+  }
+
+  /* El texto va por encima del canvas del efecto */
+  .step > :not(canvas) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Canvas del efecto (uno solo, se mueve al paso que tiene el mouse) */
+  :global(.step__fx) {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .step:last-child {
+    border-bottom: 1px solid var(--linea);
+  }
+
+  /* Con JS, los pasos inactivos bajan a .3 */
+  :global(html.js) .step {
+    opacity: 0.3;
+  }
+
+  :global(html.js) .step.is-active {
+    opacity: 1;
+  }
+
+  /* Con el efecto encendido, el paso se ve entero aunque no sea el activo */
+  :global(html.js) .step.has-fx {
+    opacity: 1;
+  }
+
+  .step__num {
+    font-size: 0.875rem;
+    color: var(--humo);
+    transition: color 0.4s var(--ease-out);
+  }
+
+  .step.is-active .step__num {
+    color: var(--tomate);
+  }
+
+  .step__text {
+    max-width: 46ch;
+    color: color-mix(in srgb, var(--fg) 72%, transparent);
+  }
+
+  /* Móvil: una columna, título arriba (no sticky) --------------------------------- */
+  @media (max-width: 767px) {
+    .process__intro,
+    .process__steps {
+      grid-column: 1 / -1;
+    }
+
+    .process__sticky {
+      position: static;
+    }
+
+    .process__steps {
+      margin-top: 40px;
+      padding-left: 20px;
+    }
+
+    .step {
+      min-height: 0;
+      padding-block: 36px;
+    }
+
+    :global(html.js) .step {
+      opacity: 0.55;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/process';
+  import '../scripts/process-fx';
+</script>

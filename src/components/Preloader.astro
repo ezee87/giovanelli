@@ -1,0 +1,37 @@
+---
+/**
+ * Intro de ≈1,6 s, una vez por sesión. Solo se ve si el script inline del <head>
+ * agregó html.is-loading (sin sessionStorage.gv_intro y sin reduced-motion).
+ * Se salta con clic o Esc. La lógica está en src/scripts/preloader.ts.
+ */
+import LogoMark from './LogoMark.astro';
+---
+
+<div class="preloader" data-preloader aria-hidden="true">
+  <LogoMark class="preloader__mark" anim="pre" />
+</div>
+
+<style>
+  .preloader {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-preloader);
+    display: none;
+    place-items: center;
+    background: var(--tinta);
+    color: var(--hueso);
+    cursor: pointer;
+    will-change: transform;
+  }
+
+  :global(html.is-loading) .preloader {
+    display: grid;
+  }
+
+  /* Oculto hasta que GSAP fija el estado inicial (barras en 0, punto arriba) */
+  .preloader :global(.preloader__mark) {
+    width: 96px;
+    height: auto;
+    visibility: hidden;
+  }
+</style>

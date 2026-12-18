@@ -1,0 +1,838 @@
+{
+ "desktop": {
+  "claudia": [
+   {
+    "n": 1,
+    "src": "/works/claudia-1.webp",
+    "sm": "/works/claudia-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/claudia-2.webp",
+    "sm": "/works/claudia-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/claudia-3.webp",
+    "sm": "/works/claudia-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/claudia-4.webp",
+    "sm": "/works/claudia-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/claudia-5.webp",
+    "sm": "/works/claudia-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 6,
+    "src": "/works/claudia-6.webp",
+    "sm": "/works/claudia-6-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 7,
+    "src": "/works/claudia-7.webp",
+    "sm": "/works/claudia-7-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 8,
+    "src": "/works/claudia-8.webp",
+    "sm": "/works/claudia-8-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 9,
+    "src": "/works/claudia-9.webp",
+    "sm": "/works/claudia-9-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 10,
+    "src": "/works/claudia-10.webp",
+    "sm": "/works/claudia-10-sm.webp",
+    "w": 1600,
+    "h": 949,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 11,
+    "src": "/works/claudia-11.webp",
+    "sm": "/works/claudia-11-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ],
+  "empodera": [
+   {
+    "n": 1,
+    "src": "/works/empodera-1.webp",
+    "sm": "/works/empodera-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/empodera-2.webp",
+    "sm": "/works/empodera-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/empodera-3.webp",
+    "sm": "/works/empodera-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/empodera-4.webp",
+    "sm": "/works/empodera-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/empodera-5.webp",
+    "sm": "/works/empodera-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 6,
+    "src": "/works/empodera-6.webp",
+    "sm": "/works/empodera-6-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 7,
+    "src": "/works/empodera-7.webp",
+    "sm": "/works/empodera-7-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 8,
+    "src": "/works/empodera-8.webp",
+    "sm": "/works/empodera-8-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ],
+  "gabriel": [
+   {
+    "n": 1,
+    "src": "/works/gabriel-1.webp",
+    "sm": "/works/gabriel-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/gabriel-2.webp",
+    "sm": "/works/gabriel-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/gabriel-3.webp",
+    "sm": "/works/gabriel-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/gabriel-4.webp",
+    "sm": "/works/gabriel-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/gabriel-5.webp",
+    "sm": "/works/gabriel-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ],
+  "gaston": [
+   {
+    "n": 1,
+    "src": "/works/gaston-1.webp",
+    "sm": "/works/gaston-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/gaston-2.webp",
+    "sm": "/works/gaston-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/gaston-3.webp",
+    "sm": "/works/gaston-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/gaston-4.webp",
+    "sm": "/works/gaston-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/gaston-5.webp",
+    "sm": "/works/gaston-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 6,
+    "src": "/works/gaston-6.webp",
+    "sm": "/works/gaston-6-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ],
+  "ivra": [
+   {
+    "n": 1,
+    "src": "/works/ivra-1.webp",
+    "sm": "/works/ivra-1-sm.webp",
+    "w": 1600,
+    "h": 1000,
+    "scrollbarCropped": false
+   },
+   {
+    "n": 2,
+    "src": "/works/ivra-2.webp",
+    "sm": "/works/ivra-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/ivra-3.webp",
+    "sm": "/works/ivra-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/ivra-4.webp",
+    "sm": "/works/ivra-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/ivra-5.webp",
+    "sm": "/works/ivra-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 6,
+    "src": "/works/ivra-6.webp",
+    "sm": "/works/ivra-6-sm.webp",
+    "w": 1600,
+    "h": 1000,
+    "scrollbarCropped": false
+   },
+   {
+    "n": 7,
+    "src": "/works/ivra-7.webp",
+    "sm": "/works/ivra-7-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ],
+  "laura": [
+   {
+    "n": 1,
+    "src": "/works/laura-1.webp",
+    "sm": "/works/laura-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/laura-2.webp",
+    "sm": "/works/laura-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/laura-3.webp",
+    "sm": "/works/laura-3-sm.webp",
+    "w": 1600,
+    "h": 949,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/laura-4.webp",
+    "sm": "/works/laura-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/laura-5.webp",
+    "sm": "/works/laura-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 6,
+    "src": "/works/laura-6.webp",
+    "sm": "/works/laura-6-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 7,
+    "src": "/works/laura-7.webp",
+    "sm": "/works/laura-7-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ],
+  "lucas": [
+   {
+    "n": 1,
+    "src": "/works/lucas-1.webp",
+    "sm": "/works/lucas-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/lucas-2.webp",
+    "sm": "/works/lucas-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/lucas-3.webp",
+    "sm": "/works/lucas-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/lucas-4.webp",
+    "sm": "/works/lucas-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/lucas-5.webp",
+    "sm": "/works/lucas-5-sm.webp",
+    "w": 1600,
+    "h": 949,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 6,
+    "src": "/works/lucas-6.webp",
+    "sm": "/works/lucas-6-sm.webp",
+    "w": 1600,
+    "h": 949,
+    "scrollbarCropped": true
+   }
+  ],
+  "panthera": [
+   {
+    "n": 1,
+    "src": "/works/panthera-1.webp",
+    "sm": "/works/panthera-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/panthera-2.webp",
+    "sm": "/works/panthera-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/panthera-3.webp",
+    "sm": "/works/panthera-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/panthera-4.webp",
+    "sm": "/works/panthera-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/panthera-5.webp",
+    "sm": "/works/panthera-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ],
+  "planifica": [
+   {
+    "n": 1,
+    "src": "/works/planifica-1.webp",
+    "sm": "/works/planifica-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/planifica-2.webp",
+    "sm": "/works/planifica-2-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/planifica-3.webp",
+    "sm": "/works/planifica-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/planifica-4.webp",
+    "sm": "/works/planifica-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/planifica-5.webp",
+    "sm": "/works/planifica-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ],
+  "stefany": [
+   {
+    "n": 1,
+    "src": "/works/stefany-1.webp",
+    "sm": "/works/stefany-1-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 2,
+    "src": "/works/stefany-2.webp",
+    "sm": "/works/stefany-2-sm.webp",
+    "w": 1600,
+    "h": 949,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 3,
+    "src": "/works/stefany-3.webp",
+    "sm": "/works/stefany-3-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 4,
+    "src": "/works/stefany-4.webp",
+    "sm": "/works/stefany-4-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 5,
+    "src": "/works/stefany-5.webp",
+    "sm": "/works/stefany-5-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   },
+   {
+    "n": 6,
+    "src": "/works/stefany-6.webp",
+    "sm": "/works/stefany-6-sm.webp",
+    "w": 1600,
+    "h": 1012,
+    "scrollbarCropped": true
+   }
+  ]
+ },
+ "mobile": {
+  "claudia": [
+   {
+    "n": 1,
+    "src": "/works/claudia-m1.webp",
+    "w": 540,
+    "h": 1169
+   },
+   {
+    "n": 2,
+    "src": "/works/claudia-m2.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 3,
+    "src": "/works/claudia-m3.webp",
+    "w": 540,
+    "h": 1172
+   },
+   {
+    "n": 4,
+    "src": "/works/claudia-m4.webp",
+    "w": 540,
+    "h": 1171
+   },
+   {
+    "n": 5,
+    "src": "/works/claudia-m5.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 6,
+    "src": "/works/claudia-m6.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 7,
+    "src": "/works/claudia-m7.webp",
+    "w": 540,
+    "h": 1172
+   }
+  ],
+  "gabriel": [
+   {
+    "n": 1,
+    "src": "/works/gabriel-m1.webp",
+    "w": 540,
+    "h": 1174
+   },
+   {
+    "n": 2,
+    "src": "/works/gabriel-m2.webp",
+    "w": 540,
+    "h": 1174
+   },
+   {
+    "n": 3,
+    "src": "/works/gabriel-m3.webp",
+    "w": 540,
+    "h": 1173
+   }
+  ],
+  "gaston": [
+   {
+    "n": 1,
+    "src": "/works/gaston-m1.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 2,
+    "src": "/works/gaston-m2.webp",
+    "w": 540,
+    "h": 1171
+   },
+   {
+    "n": 3,
+    "src": "/works/gaston-m3.webp",
+    "w": 540,
+    "h": 1169
+   },
+   {
+    "n": 4,
+    "src": "/works/gaston-m4.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 5,
+    "src": "/works/gaston-m5.webp",
+    "w": 540,
+    "h": 1172
+   }
+  ],
+  "ivra": [
+   {
+    "n": 1,
+    "src": "/works/ivra-m1.webp",
+    "w": 540,
+    "h": 1171
+   },
+   {
+    "n": 2,
+    "src": "/works/ivra-m2.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 3,
+    "src": "/works/ivra-m3.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 4,
+    "src": "/works/ivra-m4.webp",
+    "w": 540,
+    "h": 1169
+   },
+   {
+    "n": 5,
+    "src": "/works/ivra-m5.webp",
+    "w": 540,
+    "h": 1171
+   },
+   {
+    "n": 6,
+    "src": "/works/ivra-m6.webp",
+    "w": 540,
+    "h": 1172
+   }
+  ],
+  "laura": [
+   {
+    "n": 1,
+    "src": "/works/laura-m1.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 2,
+    "src": "/works/laura-m2.webp",
+    "w": 540,
+    "h": 1169
+   },
+   {
+    "n": 3,
+    "src": "/works/laura-m3.webp",
+    "w": 540,
+    "h": 1170
+   }
+  ],
+  "lucas": [
+   {
+    "n": 1,
+    "src": "/works/lucas-m1.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 2,
+    "src": "/works/lucas-m2.webp",
+    "w": 540,
+    "h": 1169
+   },
+   {
+    "n": 3,
+    "src": "/works/lucas-m3.webp",
+    "w": 540,
+    "h": 1171
+   }
+  ],
+  "oscar": [
+   {
+    "n": 1,
+    "src": "/works/oscar-m1.webp",
+    "w": 540,
+    "h": 1172
+   },
+   {
+    "n": 2,
+    "src": "/works/oscar-m2.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 3,
+    "src": "/works/oscar-m3.webp",
+    "w": 540,
+    "h": 1169
+   },
+   {
+    "n": 4,
+    "src": "/works/oscar-m4.webp",
+    "w": 540,
+    "h": 1172
+   }
+  ],
+  "panthera": [
+   {
+    "n": 1,
+    "src": "/works/panthera-m1.webp",
+    "w": 540,
+    "h": 1172
+   },
+   {
+    "n": 2,
+    "src": "/works/panthera-m2.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 3,
+    "src": "/works/panthera-m3.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 4,
+    "src": "/works/panthera-m4.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 5,
+    "src": "/works/panthera-m5.webp",
+    "w": 540,
+    "h": 1171
+   }
+  ],
+  "planifica": [
+   {
+    "n": 1,
+    "src": "/works/planifica-m1.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 2,
+    "src": "/works/planifica-m2.webp",
+    "w": 540,
+    "h": 1172
+   },
+   {
+    "n": 3,
+    "src": "/works/planifica-m3.webp",
+    "w": 540,
+    "h": 1171
+   }
+  ],
+  "stefany": [
+   {
+    "n": 1,
+    "src": "/works/stefany-m1.webp",
+    "w": 540,
+    "h": 1169
+   },
+   {
+    "n": 2,
+    "src": "/works/stefany-m2.webp",
+    "w": 540,
+    "h": 1169
+   },
+   {
+    "n": 3,
+    "src": "/works/stefany-m3.webp",
+    "w": 540,
+    "h": 1170
+   },
+   {
+    "n": 4,
+    "src": "/works/stefany-m4.webp",
+    "w": 540,
+    "h": 1172
+   },
+   {
+    "n": 5,
+    "src": "/works/stefany-m5.webp",
+    "w": 540,
+    "h": 1172
+   }
+  ]
+ }
+}

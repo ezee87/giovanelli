@@ -1,0 +1,126 @@
+---
+/**
+ * Footer: una línea fina tinta y una sola fila en mono 13 px sobre el mismo tomate de Contacto:
+ *   © año Giovanelli Studio · diseño y desarrollo web · [ ● HH:MM:SS ] (Argentina, en vivo) · Instagram + · WhatsApp +
+ * En móvil: tres filas compactas. El reloj lo mueve src/scripts/footer.ts.
+ */
+import { CONTACT, SITE, FOOTER } from '../data/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="footer" data-bg="tomate" data-fg="tinta" data-footer>
+  <div class="wrap">
+    <div class="footer__row t-mono">
+      <p class="footer__copy">© {year} {SITE.name}</p>
+      <p class="footer__tagline">{FOOTER.tagline}</p>
+      <p class="footer__clock">
+        <span class="visually-hidden">{FOOTER.clockLabel}: </span>
+        <span aria-hidden="true">[ <span class="footer__dot">●</span> </span><time data-clock>--:--:--</time><span aria-hidden="true"> ]</span>
+      </p>
+      <ul class="footer__links">
+        <li><a class="footer__link" href={CONTACT.instagram.href} target="_blank" rel="noopener noreferrer">Instagram +</a></li>
+        <li><a class="footer__link" href={CONTACT.whatsapp.href} target="_blank" rel="noopener noreferrer">WhatsApp +</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    color: var(--tinta);
+  }
+
+  .footer__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-block: 16px clamp(18px, 3svh, 28px);
+    border-top: 1px solid var(--tinta);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .footer__clock {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .footer__dot {
+    font-size: 0.7em;
+    vertical-align: 0.15em;
+  }
+
+  .footer__links {
+    display: flex;
+    gap: 20px;
+  }
+
+  /* Subrayado que se dibuja de izquierda a derecha */
+  .footer__link {
+    position: relative;
+  }
+
+  .footer__link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.5s var(--ease-out);
+  }
+
+  .footer__link:focus-visible {
+    outline-color: var(--tinta);
+  }
+
+  .footer__link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  @media (hover: hover) {
+    .footer__link:hover::after {
+      transform: scaleX(1);
+    }
+  }
+
+  /* Móvil: © + reloj / bajada / redes */
+  @media (max-width: 767px) {
+    .footer__row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        'copy clock'
+        'tagline tagline'
+        'links links';
+      align-items: baseline;
+      gap: 6px 16px;
+    }
+
+    .footer__copy {
+      grid-area: copy;
+    }
+
+    .footer__clock {
+      grid-area: clock;
+    }
+
+    .footer__tagline {
+      grid-area: tagline;
+    }
+
+    .footer__links {
+      grid-area: links;
+      margin-top: 4px;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/footer';
+</script>

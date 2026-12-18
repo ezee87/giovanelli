@@ -1,0 +1,44 @@
+---
+/**
+ * Símbolo de Giovanelli Studio: dos barras redondeadas de distinta altura + un punto.
+ * Colores con variables CSS: --mark-bar (por defecto currentColor) y --mark-dot (por defecto tomate).
+ * Con `title` es una imagen accesible; sin `title` es decorativo.
+ */
+interface Props {
+  class?: string;
+  title?: string;
+  /** Prefijo para los data-atributos que usan las animaciones. */
+  anim?: string;
+}
+
+const { class: className, title, anim } = Astro.props;
+const a = (part: string) => (anim ? { [`data-${anim}-${part}`]: '' } : {});
+---
+
+<svg
+  class:list={['logo-mark', className]}
+  viewBox="0 0 210 200"
+  xmlns="http://www.w3.org/2000/svg"
+  role={title ? 'img' : undefined}
+  aria-hidden={title ? undefined : 'true'}
+  focusable="false"
+>
+  {title && <title>{title}</title>}
+  <rect class="logo-mark__bar" x="20" y="10" width="42" height="180" rx="21" {...a('bar1')}></rect>
+  <rect class="logo-mark__bar" x="84" y="70" width="42" height="120" rx="21" {...a('bar2')}></rect>
+  <circle class="logo-mark__dot" cx="169" cy="169" r="21" {...a('dot')}></circle>
+</svg>
+
+<style>
+  .logo-mark {
+    overflow: visible;
+  }
+
+  .logo-mark__bar {
+    fill: var(--mark-bar, currentColor);
+  }
+
+  .logo-mark__dot {
+    fill: var(--mark-dot, var(--tomate));
+  }
+</style>

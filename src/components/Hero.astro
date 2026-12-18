@@ -1,0 +1,347 @@
+---
+/**
+ * Hero: mide exactamente 100svh y todo su contenido entra sin scroll en cualquier pantalla.
+ *
+ * Fondo, de abajo hacia arriba (todo dentro de .hero__bg, que se funde en los últimos 120 px):
+ *   1. Videos: dos <video> que se turnan (src/scripts/hero-video.ts). Con WebGL, un <canvas>
+ *      los dibuja encima como texturas, con distorsión líquida, brillo, tinte y oscurecimiento
+ *      que siguen al puntero (src/scripts/hero-gl.ts); en ese modo las capas 2 y 3 se ocultan.
+ *   2. Capa de color por clip (mix-blend-mode: multiply) — respaldo sin WebGL
+ *   3. Capa oscura (tinta) — respaldo sin WebGL
+ *   4. Campo de caracteres en <canvas> (src/scripts/hero-field.ts)
+ * Abajo a la derecha: contador 01 / 05 (pasa al clip siguiente) y ( scroll ).
+ *
+ * Los clips se leen de src/data/hero.ts y solo se incluyen los que existen en public/hero/:
+ * si no hay ninguno, queda el fondo tinta con el campo de puntos (sin pedidos 404).
+ */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import Pill from './Pill.astro';
+import { HERO } from '../data/site';
+import { HERO_CLIPS, HERO_VIDEO } from '../data/hero';
+
+// Las dos últimas palabras van juntas (sin corte): nunca queda una palabra sola al final.
+// Se usa un <span> y no &nbsp; porque SplitText convierte el &nbsp; en espacio común.
+const words = HERO.title.split(' ');
+const titleTail = words.splice(-2).join(' ');
+const titleHead = words.join(' ');
+
+const inPublic = (path: string) => existsSync(join(process.cwd(), 'public', path));
+const clips = HERO_CLIPS.filter((clip) => inPublic(clip.mp4) && inPublic(clip.poster)).map((clip) => ({
+  id: clip.id,
+  mp4: clip.mp4,
+  webm: inPublic(clip.webm) ? clip.webm : '',
+  poster: clip.poster,
+  tint: clip.tint,
+  shade: clip.shade ?? HERO_VIDEO.shade,
+}));
+const first = clips[0];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const heroStyle = first
+  ? `--hero-tint: var(--${first.tint}); --hero-shade: ${first.shade}; --hero-tint-opacity: ${HERO_VIDEO.tintOpacity}; --hero-fade: ${HERO_VIDEO.fade}s;`
+  : undefined;
+---
+
+<section
+  id="inicio"
+  class="hero"
+  data-bg="tinta"
+  data-fg="hueso"
+  aria-labelledby="hero-title"
+  data-hero
+  data-hero-clips={JSON.stringify(clips)}
+  data-hero-interval={HERO_VIDEO.interval}
+  data-hero-fade={HERO_VIDEO.fade}
+  data-hero-lead={HERO_VIDEO.preloadLead}
+  data-hero-tint-opacity={HERO_VIDEO.tintOpacity}
+  style={heroStyle}
+>
+  <div class="hero__bg" aria-hidden="true">
+    {
+      first && (
+        <>
+          <div class="hero__videos">
+            {[0, 1].map((slot) => (
+              <video
+                class="hero__video"
+                muted
+                loop
+                playsinline
+                disablepictureinpicture
+                disableRemotePlayback
+                preload="none"
+                tabindex="-1"
+                poster={slot === 0 ? first.poster : undefined}
+                data-hero-video
+              />
+            ))}
+            <canvas class="hero__gl" data-hero-gl />
+          </div>
+          <div class="hero__tint" />
+          <div class="hero__shade" />
+        </>
+      )
+    }
+    <canvas class="hero__field" data-hero-field></canvas>
+  </div>
+
+  <div class="hero__content wrap" data-hero-content>
+    <p class="hero__label t-label" data-reveal="up" data-reveal-on="intro">[ {HERO.label} ]</p>
+    <h1 id="hero-title" class="hero__title" data-reveal="lines" data-reveal-on="intro">
+      {titleHead} <span class="nowrap">{titleTail}</span>
+    </h1>
+    <p class="hero__text" data-reveal="up" data-reveal-on="intro">{HERO.text}</p>
+    <div class="hero__cta" data-reveal="up" data-reveal-on="intro">
+      <Pill text={HERO.cta} href="#trabajos" />
+    </div>
+  </div>
+
+  <div class="hero__meta" data-reveal="up" data-reveal-on="intro">
+    {
+      clips.length > 1 && (
+        <button
+          class="hero__counter t-mono"
+          type="button"
+          hidden
+          data-hero-counter
+        >
+          <span>
+            <span data-hero-current>01</span> / {pad(clips.length)}
+          </span>
+          <span class="visually-hidden"> Pasar al siguiente video</span>
+        </button>
+      )
+    }
+    <div class="hero__scroll t-label" aria-hidden="true">
+      <span>( scroll )</span>
+      <span class="hero__scroll-line"></span>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Regla dura: 100svh y nada se sale. El margen superior mínimo (96 px) deja libre el navbar. */
+  .hero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: 100svh;
+    padding-top: 96px;
+    padding-bottom: clamp(24px, 9svh, 12vh);
+    overflow: hidden;
+  }
+
+  /* Fondo ------------------------------------------------------------------- */
+  /* Todo lo que llega al borde inferior se funde en los últimos 120 px */
+  .hero__bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 120px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 120px), transparent);
+  }
+
+  .hero__videos,
+  .hero__video,
+  .hero__gl,
+  .hero__tint,
+  .hero__shade,
+  .hero__field {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero__video {
+    object-fit: cover;
+    background: var(--tinta);
+  }
+
+  /* El segundo slot arranca invisible (sin JS o con reduced-motion se ve el póster del primero) */
+  .hero__video + .hero__video {
+    opacity: 0;
+  }
+
+  /* El slot de adelante es el que entra con fundido */
+  .hero__video.is-front {
+    z-index: 1;
+  }
+
+  /* Canvas WebGL: aparece cuando ya dibujó un cuadro real; desde ahí reemplaza al <video>
+     y aplica él mismo el tinte y el oscurecimiento (las capas CSS se ocultan) */
+  .hero__gl {
+    z-index: 2;
+    opacity: 0;
+  }
+
+  .hero.hero--gl .hero__gl {
+    opacity: 1;
+  }
+
+  .hero.hero--gl .hero__tint,
+  .hero.hero--gl .hero__shade {
+    display: none;
+  }
+
+  /* Color propio de cada clip */
+  .hero__tint {
+    z-index: 2;
+    background-color: var(--hero-tint, transparent);
+    mix-blend-mode: multiply;
+    opacity: var(--hero-tint-opacity, 0.3);
+    transition: background-color var(--hero-fade, 1.2s) ease-in-out;
+  }
+
+  /* Capa oscura para el contraste del texto */
+  .hero__shade {
+    z-index: 3;
+    background: var(--tinta);
+    opacity: var(--hero-shade, 0.55);
+    transition: opacity var(--hero-fade, 1.2s) ease-in-out;
+  }
+
+  .hero__field {
+    z-index: 4;
+  }
+
+  /* Contenido --------------------------------------------------------------- */
+  .hero__content {
+    position: relative;
+  }
+
+  .hero__label {
+    margin-bottom: clamp(12px, 2.4svh, 28px);
+    color: color-mix(in srgb, var(--fg) 80%, transparent);
+  }
+
+  /* Tamaño atado al ancho Y al alto: así el hero entra en cualquier viewport */
+  .hero__title {
+    font-size: clamp(2.25rem, min(5.4vw, 9.5svh), 6rem);
+    font-weight: 800;
+    /* ~4 líneas en escritorio: el ancho va en em para que no dependa del tamaño */
+    max-width: 9.8em;
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+
+  .hero__text {
+    max-width: 52ch;
+    margin-top: clamp(14px, 3svh, 36px);
+    color: color-mix(in srgb, var(--fg) 82%, transparent);
+  }
+
+  .hero__cta {
+    margin-top: clamp(16px, 3.4svh, 36px);
+  }
+
+  /* Contador + ( scroll ) ----------------------------------------------------- */
+  .hero__meta {
+    position: absolute;
+    right: var(--margin);
+    bottom: 32px;
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    color: color-mix(in srgb, var(--fg) 70%, transparent);
+  }
+
+  .hero__counter {
+    display: inline-flex;
+    padding: 4px 0;
+    margin-top: -4px;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+    transition: color var(--t-fast) var(--ease-out);
+  }
+
+  .hero__counter[hidden] {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .hero__counter:hover {
+      color: var(--fg);
+    }
+  }
+
+  .hero__scroll {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero__scroll-line {
+    display: block;
+    width: 1px;
+    height: 48px;
+    background: currentColor;
+    transform-origin: top;
+    animation: scroll-line 2.4s var(--ease-io) infinite;
+  }
+
+  @keyframes scroll-line {
+    0% {
+      transform: scaleY(0);
+      transform-origin: top;
+    }
+    50% {
+      transform: scaleY(1);
+      transform-origin: top;
+    }
+    50.01% {
+      transform: scaleY(1);
+      transform-origin: bottom;
+    }
+    100% {
+      transform: scaleY(0);
+      transform-origin: bottom;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__scroll-line {
+      animation: none;
+    }
+  }
+
+  /* Móvil -------------------------------------------------------------------- */
+  @media (max-width: 767px) {
+    .hero__title {
+      text-wrap: pretty;
+    }
+
+    .hero__meta {
+      bottom: 24px;
+    }
+
+    .hero__scroll {
+      display: none;
+    }
+  }
+
+  /* Celular apaisado y pantallas muy bajas: alcanza con el título y el botón */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .hero {
+      padding-bottom: 20px;
+    }
+
+    .hero__meta {
+      bottom: 20px;
+    }
+
+    .hero__label,
+    .hero__text,
+    .hero__scroll {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/hero';
+</script>

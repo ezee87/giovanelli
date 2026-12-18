@@ -1,0 +1,638 @@
+---
+/**
+ * Contacto (fondo tomate, texto tinta). Dos columnas alineadas arriba:
+ *   izquierda (cols 1–7): título, bajada y formulario · derecha (cols 8–12): WhatsApp, Instagram y email.
+ * - Campos en caja hueso con la etiqueta siempre visible arriba.
+ * - "Hablemos de mi proyecto" adjunta el presupuesto como tarjeta tinta encima de "¿Qué necesitás?"
+ *   (que pasa a ser opcional); al enviar, el mensaje lleva el comentario y después el resumen.
+ * - Sin JS el formulario igual se envía (POST directo a Web3Forms).
+ * - Si no hay clave de Web3Forms, el botón abre WhatsApp con el mensaje armado.
+ * Sección + footer entran en 1440×800.
+ */
+import { CONTACT, CONTACT_TEXT } from '../data/site';
+
+const accessKey = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';
+const T = CONTACT_TEXT;
+const A = T.attachment;
+const btn = (text: string) => `( ${text} )`;
+
+const channels = [
+  { id: 'whatsapp', label: T.channels.whatsapp, text: CONTACT.whatsapp.label, href: CONTACT.whatsapp.href, external: true },
+  { id: 'instagram', label: T.channels.instagram, text: CONTACT.instagram.label, href: CONTACT.instagram.href, external: true },
+  { id: 'email', label: T.channels.email, text: CONTACT.email.label, href: CONTACT.email.href, external: false },
+];
+---
+
+<section id="contacto" class="section contact" data-bg="tomate" data-fg="tinta" aria-labelledby="contacto-title" data-contact>
+  <div class="wrap contact__grid">
+    <div class="contact__main">
+      <h2 id="contacto-title" class="contact__title" data-reveal="lines">{T.title}</h2>
+      <p class="contact__lead" data-reveal="up">{T.lead}</p>
+
+      <div class="contact__box" data-contact-box data-reveal="up">
+        <form class="form" action="https://api.web3forms.com/submit" method="POST" novalidate data-contact-form>
+          <input type="hidden" name="access_key" value={accessKey} />
+          <input type="hidden" name="subject" value={T.subject} />
+          <input type="hidden" name="from_name" value={T.fromName} />
+          {/* Trampa para bots: una persona nunca la ve ni la marca */}
+          <input class="form__trap" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+          <div class="form__row">
+            <div class="field">
+              <label class="field__label" for="contacto-name">{T.fields.name}</label>
+              <input
+                class="field__input"
+                id="contacto-name"
+                name="name"
+                type="text"
+                autocomplete="name"
+                placeholder={T.placeholders.name}
+                required
+                aria-describedby="contacto-name-error"
+              />
+              <p class="field__error t-mono" id="contacto-name-error" data-error-for="name"></p>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="contacto-email">{T.fields.email}</label>
+              <input
+                class="field__input"
+                id="contacto-email"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                spellcheck="false"
+                placeholder={T.placeholders.email}
+                required
+                aria-describedby="contacto-email-error"
+              />
+              <p class="field__error t-mono" id="contacto-email-error" data-error-for="email"></p>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="contacto-business">{T.fields.business}</label>
+              <input
+                class="field__input"
+                id="contacto-business"
+                name="business"
+                type="text"
+                autocomplete="organization"
+                placeholder={T.placeholders.business}
+              />
+            </div>
+          </div>
+
+          {/* Presupuesto adjunto (lo completa contact.ts) */}
+          <div class="attach" data-attach hidden>
+            <div class="attach__head">
+              <p class="attach__tag t-mono">[ {A.tag} ]</p>
+              <div class="attach__actions">
+                <button
+                  class="attach__btn t-mono"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="contacto-attach-lines"
+                  data-attach-toggle
+                >{btn(A.show)}</button>
+                <button class="attach__btn t-mono" type="button" data-attach-remove>{btn(A.remove)}</button>
+              </div>
+            </div>
+            <p class="attach__total" data-attach-total></p>
+            <p class="attach__days t-mono" data-attach-days></p>
+            <ul class="attach__lines t-mono" id="contacto-attach-lines" data-attach-lines hidden></ul>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="contacto-message" data-message-label>{T.fields.message}</label>
+            <textarea
+              class="field__input field__input--area"
+              id="contacto-message"
+              name="message"
+              rows="4"
+              placeholder={T.placeholders.message}
+              required
+              aria-describedby="contacto-message-error"
+              data-lenis-prevent
+            ></textarea>
+            <p class="field__error t-mono" id="contacto-message-error" data-error-for="message"></p>
+          </div>
+
+          <div class="form__actions">
+            <button class="btn form__submit" type="submit" data-contact-submit>
+              <span class="btn__swap">
+                <span data-submit-text>{btn(T.submit)}</span>
+                <span aria-hidden="true" data-submit-text>{btn(T.submit)}</span>
+              </span>
+            </button>
+          </div>
+
+          <p class="form__error" role="alert" data-contact-error hidden>
+            {T.errorParts.before}{' '}
+            <a href={CONTACT.whatsapp.href} target="_blank" rel="noopener noreferrer">{T.errorParts.whatsapp}</a>{' '}
+            {T.errorParts.middle}{' '}
+            <a href={CONTACT.email.href}>{CONTACT.email.label}</a>{T.errorParts.after}
+          </p>
+        </form>
+
+        {/* Recibido: reemplaza al formulario */}
+        <div class="sent" data-contact-success tabindex="-1" hidden>
+          <p class="sent__text">
+            <span class="sent__title">{T.success.title}</span>
+            <span class="sent__body">{T.success.text}</span>
+          </p>
+          <div class="sent__actions">
+            <button class="btn sent__again" type="button" data-contact-again>
+              <span class="btn__swap">
+                <span>{btn(T.again)}</span>
+                <span aria-hidden="true">{btn(T.again)}</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* Datos: alineados con el título ----------------------------------------------------- */}
+    <ul class="channels">
+      {
+        channels.map((c) => (
+          <li class="channel" data-reveal="up">
+            <span class="channel__label t-mono">[ {c.label} ]</span>
+            <a class="channel__link" href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+              {c.text}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  /* Arriba deja lugar a la nav; abajo poco, porque sigue el footer sobre el mismo tomate */
+  .contact {
+    padding-block: clamp(80px, 12svh, 120px) clamp(48px, 6.5svh, 96px);
+    color: var(--tinta);
+  }
+
+  .contact__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--gap);
+    --title-fs: clamp(56px, min(7vw, 13svh), 104px);
+  }
+
+  .contact__main {
+    grid-column: 1 / 8;
+    min-width: 0;
+  }
+
+  .contact__title {
+    font-size: var(--title-fs);
+    font-weight: 800;
+    letter-spacing: var(--tracking-tight);
+    line-height: 0.92;
+  }
+
+  .contact__lead {
+    max-width: 52ch;
+    margin-top: clamp(16px, 2.6svh, 24px);
+    font-size: var(--fs-body);
+    line-height: 1.45;
+  }
+
+  .contact__box {
+    margin-top: 32px;
+  }
+
+  /* Formulario --------------------------------------------------------------------------- */
+  .form {
+    display: grid;
+    gap: clamp(12px, 2svh, 18px);
+  }
+
+  .form__row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(12px, 2svh, 18px) 16px;
+    /* aire extra antes de "¿Qué necesitás?" */
+    margin-bottom: clamp(8px, 1.8svh, 16px);
+  }
+
+  /* display: grid le gana al atributo hidden: hay que reponerlo */
+  .form[hidden],
+  .sent[hidden],
+  .attach[hidden],
+  .attach__lines[hidden],
+  .form__error[hidden] {
+    display: none;
+  }
+
+  .form__trap {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .field {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .field__label {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  /* Caja hueso; el borde de 2 px está siempre (transparente) para que el foco no mueva nada */
+  .field__input {
+    display: block;
+    width: 100%;
+    padding: 12px 14px; /* + 2 px de borde = 14 / 16 */
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--hueso);
+    color: var(--tinta);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+    transition: border-color var(--t-fast) var(--ease-out);
+  }
+
+  /* Gris sobre hueso con contraste AA (5,6:1) */
+  .field__input::placeholder {
+    color: var(--humo-oscuro);
+    opacity: 1;
+  }
+
+  .field__input:focus,
+  .field__input:focus-visible {
+    outline: none;
+    border-color: var(--tinta);
+  }
+
+  /* 4 líneas que crecen hasta 8; después, scroll adentro */
+  .field__input--area {
+    min-height: calc(4 * 24px + 28px);
+    max-height: calc(8 * 24px + 28px);
+    resize: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .field__input:-webkit-autofill {
+    -webkit-text-fill-color: var(--tinta);
+    -webkit-box-shadow: 0 0 0 100px var(--hueso) inset;
+  }
+
+  .field.is-invalid .field__input {
+    border-color: var(--tinta);
+    border-style: dashed;
+  }
+
+  .field__error {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .field__error:empty {
+    display: none;
+  }
+
+  .field__error::before {
+    content: '( ! ) ';
+  }
+
+  .form__actions {
+    margin-top: 4px;
+  }
+
+  .form__submit {
+    --btn-fg: var(--hueso);
+    --btn-bg: var(--tinta);
+    --btn-fg-hover: var(--tinta);
+    --btn-bg-hover: var(--hueso);
+    height: 56px;
+    min-width: 200px;
+    padding-inline: 32px;
+    border-color: var(--tinta);
+    font-size: 0.9375rem;
+  }
+
+  .form__submit:disabled {
+    cursor: progress;
+    opacity: 0.75;
+  }
+
+  .form__submit:focus-visible {
+    outline-color: var(--tinta);
+  }
+
+  .form__error {
+    max-width: 52ch;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .form__error a {
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Presupuesto adjunto: tarjeta tinta, como el ticket --------------------------------------- */
+  .attach {
+    display: grid;
+    gap: 6px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: var(--tinta);
+    color: var(--hueso);
+  }
+
+  .attach__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+  }
+
+  .attach__tag {
+    font-size: 12px;
+    color: color-mix(in srgb, var(--hueso) 72%, transparent);
+  }
+
+  .attach__actions {
+    display: flex;
+    gap: 4px 14px;
+  }
+
+  .attach__btn {
+    min-height: 32px;
+    font-size: 12px;
+    color: var(--hueso);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+  }
+
+  .attach__btn:focus-visible {
+    outline-color: var(--hueso);
+  }
+
+  @media (hover: hover) {
+    .attach__btn:hover {
+      color: var(--tomate);
+      text-decoration-color: currentColor;
+    }
+  }
+
+  .attach__total {
+    font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--tomate);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .attach__days {
+    font-size: 12px;
+    color: color-mix(in srgb, var(--hueso) 72%, transparent);
+  }
+
+  .attach__lines {
+    display: grid;
+    gap: 2px;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--linea-clara);
+    font-size: 12px;
+  }
+
+  /* Las filas las crea contact.ts: necesitan :global (no llevan el atributo del componente) */
+  .attach__lines :global(li) {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, auto) 1fr auto;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .attach__lines :global(li)::after {
+    content: '';
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    border-bottom: 1px dotted var(--linea-clara);
+  }
+
+  .attach__lines :global(.attach__amount) {
+    grid-column: 4;
+    text-align: right;
+  }
+
+  .attach__lines :global(.attach__value) {
+    color: color-mix(in srgb, var(--hueso) 72%, transparent);
+  }
+
+  /* Recibido: ocupa el mismo alto que el formulario (lo fija contact.ts) y deja el botón
+     donde estaba "( Enviar )", así los datos de la derecha no se mueven ------------------ */
+  .sent {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .sent:focus {
+    outline: none;
+  }
+
+  .sent__text {
+    display: grid;
+    gap: 0.35em;
+    font-size: var(--fs-h3);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.02;
+  }
+
+  .sent__title {
+    font-weight: 800;
+  }
+
+  .sent__body {
+    max-width: 24ch;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  .sent__again {
+    --btn-fg: var(--hueso);
+    --btn-bg: var(--tinta);
+    --btn-fg-hover: var(--tinta);
+    --btn-bg-hover: var(--hueso);
+    height: 56px;
+    padding-inline: 32px;
+    border-color: var(--tinta);
+    font-size: 0.9375rem;
+  }
+
+  .sent__again:focus-visible {
+    outline-color: var(--tinta);
+  }
+
+  /* Datos de contacto -------------------------------------------------------------------- */
+  .channels {
+    grid-column: 8 / -1;
+    display: grid;
+    align-content: start;
+    gap: clamp(20px, 3.4svh, 36px);
+    min-width: 0;
+    padding-top: 0.6em; /* el título tiene interlineado .92: alinea con su línea de mayúsculas */
+  }
+
+  .channel {
+    display: grid;
+    gap: 6px;
+  }
+
+  .channel__label {
+    font-size: 12px;
+  }
+
+  .channel__link {
+    position: relative;
+    justify-self: start;
+    max-width: 100%;
+    font-size: clamp(1.375rem, 2.1vw, 2.25rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  /* Subrayado que se dibuja de izquierda a derecha */
+  .channel__link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.5s var(--ease-out);
+  }
+
+  .channel__link:focus-visible {
+    outline-color: var(--tinta);
+  }
+
+  .channel__link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  @media (hover: hover) {
+    .channel__link:hover::after {
+      transform: scaleX(1);
+    }
+  }
+
+  /* Pantallas bajas: el título entra en una línea y se achican los espacios (no los campos) */
+  @media (min-width: 1024px) and (max-height: 760px) {
+    .contact {
+      padding-top: 76px;
+    }
+
+    .contact__grid {
+      --title-fs: 56px;
+    }
+
+    .contact__box {
+      margin-top: 24px;
+    }
+
+    .form,
+    .form__row {
+      row-gap: 10px;
+    }
+
+    .form__submit,
+    .sent__again {
+      height: 48px;
+    }
+
+  }
+
+  /* Escritorio: datos juntos, uno debajo del otro, apoyados abajo: el último termina a la
+     altura de la base del campo "¿Qué necesitás?". Nunca se cortan en dos líneas. */
+  @media (min-width: 1024px) {
+    .channels {
+      justify-self: start;
+      align-self: end;
+      width: max-content;
+      margin-left: clamp(0px, 3vw, 48px);
+      /* el último dato termina a la altura de la base del campo "¿Qué necesitás?" */
+      margin-bottom: calc(56px + 4px + clamp(12px, 2svh, 18px));
+      max-width: 100%;
+      display: grid;
+      align-content: start;
+      padding-top: 0;
+    }
+
+    .channel__link {
+      font-size: clamp(1.375rem, 2.1vw, 2.25rem);
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+  }
+
+  /* Tablet y móvil ------------------------------------------------------------------------ */
+  @media (min-width: 1024px) and (max-height: 760px) {
+    .channels {
+      margin-bottom: calc(48px + 4px + 10px);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .contact__main,
+    .channels {
+      grid-column: 1 / -1;
+    }
+
+    .channels {
+      margin-top: clamp(24px, 5vw, 48px);
+      padding-top: 0;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .form__row {
+      grid-template-columns: 1fr;
+    }
+
+    .form__submit,
+    .sent__again {
+      width: 100%;
+    }
+
+    .attach__lines :global(li) {
+      grid-template-columns: 6.5em minmax(0, auto) 1fr auto;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/contact';
+</script>

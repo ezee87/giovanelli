@@ -1,0 +1,130 @@
+---
+/**
+ * Aviso de cookies para GA4. Solo se renderiza si existe PUBLIC_GA_ID.
+ * GA4 no se carga nunca antes de que la persona acepte; la elección queda en localStorage.
+ * (Vercel Web Analytics no usa cookies y no depende de este aviso.)
+ */
+const gaId = import.meta.env.PUBLIC_GA_ID ?? '';
+---
+
+{
+  gaId && (
+    <div class="consent" role="region" aria-label="Aviso de cookies" data-consent data-ga-id={gaId} hidden>
+      <p class="consent__text">
+        Usamos Google Analytics para saber cuántas personas visitan el sitio. Solo se activa si aceptás.
+      </p>
+      <div class="consent__actions">
+        <button class="consent__btn consent__btn--yes" type="button" data-consent-choice="granted">( Aceptar )</button>
+        <button class="consent__btn" type="button" data-consent-choice="denied">( Rechazar )</button>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .consent {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 90;
+    display: grid;
+    gap: 14px;
+    width: min(380px, calc(100vw - 32px));
+    padding: 18px 20px;
+    border-radius: 12px;
+    background: var(--tinta);
+    color: var(--hueso);
+    box-shadow: 0 18px 40px rgba(20, 22, 26, 0.3);
+  }
+
+  .consent[hidden] {
+    display: none;
+  }
+
+  .consent__text {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .consent__actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .consent__btn {
+    min-height: 40px;
+    padding-inline: 16px;
+    border: 1px solid var(--hueso);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--hueso);
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out);
+  }
+
+  .consent__btn--yes {
+    border-color: var(--tomate);
+    background: var(--tomate);
+    color: var(--tinta);
+  }
+
+  .consent__btn:focus-visible {
+    outline: 2px solid var(--hueso);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .consent__btn:hover {
+      background: var(--hueso);
+      color: var(--tinta);
+    }
+  }
+</style>
+
+<script>
+  const KEY = 'gv_consent';
+  const box = document.querySelector<HTMLElement>('[data-consent]');
+
+  const loadGa = (id: string) => {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+    document.head.append(s);
+    const w = window as unknown as { dataLayer: unknown[]; gtag: (...args: unknown[]) => void };
+    w.dataLayer = w.dataLayer || [];
+    w.gtag = function () {
+      // gtag espera el objeto arguments tal cual
+      // eslint-disable-next-line prefer-rest-params
+      w.dataLayer.push(arguments);
+    };
+    w.gtag('js', new Date());
+    w.gtag('config', id, { anonymize_ip: true });
+  };
+
+  if (box) {
+    const id = box.dataset['gaId'] ?? '';
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(KEY);
+    } catch {
+      /* sin storage: se pregunta en cada visita */
+    }
+    if (saved === 'granted') loadGa(id);
+    else if (saved !== 'denied') box.hidden = false;
+
+    box.querySelectorAll<HTMLButtonElement>('[data-consent-choice]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const choice = btn.dataset['consentChoice'] ?? 'denied';
+        try {
+          localStorage.setItem(KEY, choice);
+        } catch {
+          /* se respeta solo en esta visita */
+        }
+        box.hidden = true;
+        if (choice === 'granted') loadGa(id);
+      }),
+    );
+  }
+</script>

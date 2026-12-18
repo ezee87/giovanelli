@@ -1,0 +1,45 @@
+---
+/**
+ * Fila de estrellas (calificación de 5). Se anuncia como "N de 5 estrellas".
+ * El color sale de currentColor; el tamaño, de la prop `size` (px).
+ */
+interface Props {
+  rating: number;
+  size?: number;
+  class?: string;
+}
+
+const { rating, size = 16, class: className } = Astro.props;
+const full = Math.round(rating);
+const STAR = 'M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z';
+---
+
+<span class:list={['stars', className]} role="img" aria-label={`${rating} de 5 estrellas`} style={`--star: ${size}px;`}>
+  {
+    Array.from({ length: 5 }, (_, i) => (
+      <svg viewBox="0 0 24 24" aria-hidden="true" class:list={[{ 'is-empty': i >= full }]}>
+        <path d={STAR} />
+      </svg>
+    ))
+  }
+</span>
+
+<style>
+  .stars {
+    display: inline-flex;
+    gap: calc(var(--star) * 0.18);
+    line-height: 0;
+  }
+
+  svg {
+    width: var(--star);
+    height: var(--star);
+    fill: currentColor;
+  }
+
+  svg.is-empty {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+</style>

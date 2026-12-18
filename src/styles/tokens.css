@@ -1,0 +1,63 @@
+/* ==========================================================================
+   Tokens de diseño — Giovanelli Studio
+   ========================================================================== */
+
+:root {
+  /* Color ----------------------------------------------------------------- */
+  --tinta: #14161a;
+  --tinta-2: #1e2127;
+  --hueso: #f2ede3;
+  --tomate: #ff5a36;
+  --salvia: #c9d8b6;
+  --humo: #8c8f8a;
+  --humo-oscuro: #5c5f5a;
+  --linea-clara: rgba(242, 237, 227, 0.14);
+  --linea-oscura: rgba(20, 22, 26, 0.14);
+
+  /* Dinámicas: las anima GSAP al cambiar de sección (arranca en el hero) */
+  --bg: var(--tinta);
+  --fg: var(--hueso);
+  --linea: var(--linea-clara);
+
+  /* Vidrio del navbar */
+  --glass-bg: rgba(20, 22, 26, 0.72);
+  --glass-border: rgba(242, 237, 227, 0.12);
+
+  /* Tipografía -------------------------------------------------------------- */
+  --font-sans: 'Inter Tight Variable', 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: 'Sometype Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --fs-hero: clamp(2.25rem, min(5.4vw, 9.5svh), 6rem);
+  --fs-h2: clamp(2.5rem, 6vw, 6rem);
+  --fs-h3: clamp(1.5rem, 2.4vw, 2.25rem);
+  --fs-body: clamp(1.0625rem, 1.15vw, 1.25rem);
+  --fs-label: 0.8125rem;
+
+  --tracking-tight: -0.04em;
+  --lh-title: 0.94;
+  --lh-body: 1.5;
+
+  /* Espacio y forma ---------------------------------------------------------- */
+  --margin: clamp(20px, 3vw, 40px);
+  --gap: 24px;
+  --max-width: 1760px;
+  --section-space: clamp(96px, 14vw, 220px);
+
+  --radius-pill: 999px;
+  --radius-box: 6px;
+  --radius-nav: 8px;
+
+  /* Movimiento -------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* GSAP: "expo.out" */
+  --ease-io: cubic-bezier(0.76, 0, 0.24, 1); /* GSAP: "expo.inOut" */
+  --t-fast: 0.35s;
+  --t-base: 0.8s;
+  --t-slow: 1.2s;
+
+  /* Capas ------------------------------------------------------------------- */
+  --z-cursor: 90;
+  --z-preloader: 80;
+  --z-modal: 60; /* hoja de un trabajo: sobre el navbar, debajo del cursor */
+  --z-nav: 50;
+  --z-backdrop: 40;
+}

@@ -1,0 +1,388 @@
+---
+/**
+ * Navbar flotante: barra centrada que se expande hacia abajo al abrir.
+ * La lógica (abrir/cerrar, foco, Esc, scroll) está en src/scripts/nav.ts.
+ */
+import LogoMark from './LogoMark.astro';
+import { NAV, CONTACT, SITE, ABOUT } from '../data/site';
+---
+
+<div class="nav-backdrop" data-nav-backdrop aria-hidden="true"></div>
+
+<header class="nav" data-nav>
+  <div class="nav__box" data-nav-box>
+    <div class="nav__bar" data-nav-bar>
+      <a class="nav__logo" href="#inicio" aria-label="Giovanelli Studio, volver al inicio" data-nav-logo>
+        <LogoMark class="nav__mark" />
+      </a>
+      <span class="nav__tag t-mono" aria-hidden="true">[ {SITE.tagline} ]</span>
+      <button
+        class="nav__toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="nav-menu"
+        aria-label="Abrir menú"
+        data-nav-toggle
+      >
+        <span class="nav__line"></span>
+        <span class="nav__line"></span>
+      </button>
+    </div>
+
+    <nav id="nav-menu" class="nav__menu" aria-label="Principal" data-nav-menu data-lenis-prevent inert>
+      <ul class="nav__list">
+        {
+          NAV.map((item) => (
+            <li class="nav__row" data-nav-item>
+              <a class="nav__link" href={item.href} data-nav-link>
+                <span>{item.label}</span>
+                <span class="nav__mark-sign t-mono" aria-hidden="true">
+                  (<span class="nav__sign">
+                    <span class="nav__plus">+</span>
+                    <span class="nav__arrow">→</span>
+                  </span>)
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="nav__actions">
+        <a class="nav__btn nav__btn--outline" href={CONTACT.instagram.href} target="_blank" rel="noopener noreferrer" data-nav-item>
+          Instagram {CONTACT.instagram.label}
+        </a>
+        <div class="nav__duo">
+          <a class="nav__btn nav__btn--fill" href={CONTACT.whatsapp.href} target="_blank" rel="noopener noreferrer" data-nav-item>
+            WhatsApp
+          </a>
+          <a class="nav__btn nav__btn--fill" href="#presupuesto" data-nav-link data-nav-item>Pedir presupuesto</a>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<a class="nav-chip" href={CONTACT.whatsapp.href} target="_blank" rel="noopener noreferrer" aria-label="Escribime por WhatsApp">
+  <img
+    class="nav-chip__img"
+    src={ABOUT.photos.vertical.src}
+    alt=""
+    width="32"
+    height="32"
+    decoding="async"
+    loading="lazy"
+  />
+  <span class="nav-chip__text t-mono">Escribime</span>
+</a>
+
+<style>
+  /* Fondo que oscurece la página con el menú abierto -------------------------- */
+  .nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-backdrop);
+    background: rgba(20, 22, 26, 0.45);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* Barra -------------------------------------------------------------------- */
+  .nav {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    z-index: var(--z-nav);
+    width: min(438px, calc(100vw - 32px));
+    transform: translateX(-50%);
+    color: var(--hueso);
+    --fg: var(--hueso); /* el foco dentro del nav siempre contrasta con el vidrio oscuro */
+  }
+
+  .nav__box {
+    display: flex;
+    flex-direction: column;
+    height: 50px;
+    max-height: calc(100dvh - 32px);
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-nav);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .nav__bar {
+    flex: none;
+    display: grid;
+    grid-template-columns: 48px 1fr 48px;
+    align-items: center;
+    height: 48px; /* 50 px menos el borde */
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .nav__logo {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+  }
+
+  .nav__logo :global(.nav__mark) {
+    width: 36px;
+    height: 36px;
+    padding: 5px;
+  }
+
+  .nav__tag {
+    justify-self: center;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .nav__toggle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+  }
+
+  .nav__line {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 18px;
+    height: 1.5px;
+    margin: -0.75px 0 0 -9px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.5s var(--ease-out);
+  }
+
+  .nav__line:first-child {
+    transform: translateY(-3px);
+  }
+
+  .nav__line:last-child {
+    transform: translateY(3px);
+  }
+
+  /* Abierto: las dos líneas se juntan en un solo guion */
+  .nav__toggle[aria-expanded='true'] .nav__line {
+    transform: translateY(0);
+  }
+
+  /* Menú --------------------------------------------------------------------- */
+  .nav__menu {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: 0 12px 12px;
+    visibility: hidden;
+  }
+
+  .nav__menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav__list {
+    border-top: 1px solid var(--linea-clara);
+  }
+
+  .nav__row {
+    border-bottom: 1px solid var(--linea-clara);
+  }
+
+  .nav__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 50px;
+    padding-inline: 4px;
+    font-weight: 500;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+  }
+
+  .nav__mark-sign {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15em;
+    font-size: 13px;
+    color: var(--humo);
+    transition: color var(--t-fast) var(--ease-out);
+  }
+
+  .nav__sign {
+    position: relative;
+    display: inline-grid;
+    width: 1em;
+    place-items: center;
+  }
+
+  .nav__plus,
+  .nav__arrow {
+    grid-area: 1 / 1;
+    transition:
+      transform var(--t-fast) var(--ease-out),
+      opacity var(--t-fast) var(--ease-out);
+  }
+
+  .nav__arrow {
+    opacity: 0;
+    transform: rotate(-90deg);
+  }
+
+  .nav__link:focus-visible .nav__mark-sign {
+    color: var(--hueso);
+  }
+
+  .nav__link:focus-visible .nav__plus {
+    opacity: 0;
+    transform: rotate(90deg);
+  }
+
+  .nav__link:focus-visible .nav__arrow {
+    opacity: 1;
+    transform: rotate(0);
+  }
+
+  @media (hover: hover) {
+    .nav__link:hover .nav__mark-sign {
+      color: var(--hueso);
+    }
+
+    .nav__link:hover .nav__plus {
+      opacity: 0;
+      transform: rotate(90deg);
+    }
+
+    .nav__link:hover .nav__arrow {
+      opacity: 1;
+      transform: rotate(0);
+    }
+  }
+
+  .nav__actions {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .nav__duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .nav__btn {
+    display: grid;
+    place-items: center;
+    height: 48px;
+    padding-inline: 12px;
+    border-radius: var(--radius-box);
+    font-weight: 500;
+    font-size: 15px;
+    text-align: center;
+    white-space: nowrap;
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out);
+  }
+
+  .nav__btn--outline {
+    border: 1px solid rgba(242, 237, 227, 0.4);
+  }
+
+  .nav__btn--fill {
+    background: var(--hueso);
+    color: var(--tinta);
+  }
+
+  @media (hover: hover) {
+    .nav__btn--outline:hover {
+      background: var(--hueso);
+      color: var(--tinta);
+    }
+
+    .nav__btn--fill:hover {
+      background: var(--tomate);
+    }
+  }
+
+  /* Chip lateral (solo escritorio) ------------------------------------------- */
+  .nav-chip {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: var(--z-nav);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    height: 50px;
+    padding: 0 18px 0 8px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-nav);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: var(--hueso);
+    --fg: var(--hueso);
+  }
+
+  @media (min-width: 1024px) {
+    .nav-chip {
+      display: inline-flex;
+    }
+  }
+
+  .nav-chip__img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: 50% 22%;
+    transition: transform var(--t-fast) var(--ease-out);
+  }
+
+  .nav-chip__text {
+    position: relative;
+    font-size: 12px;
+  }
+
+  .nav-chip__text::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-out);
+  }
+
+  .nav-chip:focus-visible .nav-chip__img {
+    transform: translateY(-2px);
+  }
+
+  .nav-chip:focus-visible .nav-chip__text::after {
+    transform: scaleX(1);
+  }
+
+  @media (hover: hover) {
+    .nav-chip:hover .nav-chip__img {
+      transform: translateY(-2px);
+    }
+
+    .nav-chip:hover .nav-chip__text::after {
+      transform: scaleX(1);
+    }
+  }
+</style>

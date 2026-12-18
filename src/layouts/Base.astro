@@ -1,0 +1,131 @@
+---
+/**
+ * Layout base: <head> con SEO, fuentes locales, scripts globales y elementos fijos
+ * (intro, navbar, cursor).
+ */
+import '@fontsource-variable/inter-tight/wght.css';
+import '@fontsource/sometype-mono/latin-400.css';
+import 'lenis/dist/lenis.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+import interTightUrl from '@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url';
+import sometypeMonoUrl from '@fontsource/sometype-mono/files/sometype-mono-latin-400-normal.woff2?url';
+
+import Preloader from '../components/Preloader.astro';
+import Nav from '../components/Nav.astro';
+import Cursor from '../components/Cursor.astro';
+import Consent from '../components/Consent.astro';
+import Analytics from '@vercel/analytics/astro';
+import { SITE, CONTACT } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title = SITE.title, description = SITE.description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE.url).href;
+const ogImage = new URL(SITE.ogImage, SITE.url).href;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: SITE.name,
+  description: SITE.description,
+  url: SITE.url,
+  image: ogImage,
+  logo: new URL('/brand/icon-512.png', SITE.url).href,
+  email: CONTACT.email.label,
+  telephone: `+${CONTACT.whatsapp.number}`,
+  founder: { '@type': 'Person', name: SITE.founder },
+  sameAs: [CONTACT.instagram.href],
+  areaServed: 'Worldwide',
+  knowsLanguage: 'es',
+};
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!--
+      Antes de pintar: marca que hay JS (para ocultar lo que GSAP revela) y decide si va la intro.
+      Si el JS principal no arranca en 4 s, se muestra todo igual.
+    -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var seen = false;
+        try { seen = !!sessionStorage.getItem('gv_intro'); } catch (e) {}
+        if (!reduce && !seen) d.classList.add('is-loading');
+        setTimeout(function () {
+          if (!window.__gvMotion) {
+            d.classList.add('motion-fallback');
+            d.classList.remove('is-loading');
+          }
+        }, 4000);
+      })();
+    </script>
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content={SITE.themeColor} />
+
+    <link rel="preload" href={interTightUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sometypeMonoUrl} as="font" type="font/woff2" crossorigin />
+
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/brand/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={SITE.locale} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={SITE.name} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+    <Preloader />
+    <Nav />
+    <Cursor />
+
+    <main id="contenido">
+      <slot />
+    </main>
+
+    <slot name="footer" />
+
+    <Consent />
+    {/* Vercel Web Analytics: sin cookies; en local no envía nada */}
+    <Analytics />
+
+    <script>
+      import '../scripts/motion';
+      import '../scripts/preloader';
+      import '../scripts/nav';
+      import '../scripts/cursor';
+    </script>
+  </body>
+</html>

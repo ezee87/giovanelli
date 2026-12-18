@@ -1,0 +1,359 @@
+---
+/**
+ * Sobre mí: la composición de fotos repite el logo (pastilla alta + pastilla baja + círculo
+ * tomate, alineados por la base con huecos iguales). La alta es mi foto (cara y busto); la baja,
+ * color hueso, tiene un texto mono que se escribe solo en bucle ("> empecé a los 13", "> no paré").
+ * La composición arranca a la altura del título y queda sticky mientras avanza el texto, que se
+ * ilumina palabra por palabra con el scroll. Debajo, tres métricas iguales y centradas, con
+ * separadores verticales (la primera, la calificación en Workana, con sus estrellas).
+ * Animación en src/scripts/about.ts.
+ */
+import Stars from './Stars.astro';
+import { ABOUT } from '../data/site';
+import { WORKANA } from '../data/workana';
+
+const { working } = ABOUT.photos;
+const { metrics, typing, typingLabel } = ABOUT;
+const ratingText = Number.isInteger(WORKANA.rating) ? String(WORKANA.rating) : String(WORKANA.rating).replace('.', ',');
+---
+
+<section id="sobre-mi" class="about section" data-bg="salvia" data-fg="tinta" aria-labelledby="sobre-mi-title">
+  <div class="about__grid wrap">
+    <div class="about__comp-wrap">
+      <div class="about__comp" data-about-comp>
+        <figure class="about__pill about__pill--tall" data-about-pill>
+          <img
+            src={working.src}
+            width={working.width}
+            height={working.height}
+            alt={working.alt}
+            loading="lazy"
+            decoding="async"
+            data-about-photo
+          />
+        </figure>
+        <div class="about__pill about__pill--short about__typer" data-about-pill data-typer={JSON.stringify(typing)}>
+          <span class="visually-hidden">{typingLabel}</span>
+          <div class="about__typer-box t-mono" aria-hidden="true">
+            {/* El texto completo, invisible, reserva el lugar: el bloque no salta mientras se escribe */}
+            <div class="about__typer-ghost">
+              {typing.map((line, i) => <span class="about__typer-line">{line}{i === typing.length - 1 && <span>_</span>}</span>)}
+            </div>
+            {/* Sin JS o con reduced-motion queda así: completo y con el cursor fijo */}
+            <div class="about__typer-live" data-typer-live>
+              {
+                typing.map((line, i) => (
+                  <span class="about__typer-line">
+                    {line}
+                    {i === typing.length - 1 && <span class="about__typer-cursor" data-typer-cursor>_</span>}
+                  </span>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+        <span class="about__dot" aria-hidden="true" data-about-dot></span>
+      </div>
+    </div>
+
+    <div class="about__text">
+      <h2 id="sobre-mi-title" class="about__title" data-reveal="lines">{ABOUT.title}</h2>
+      <div class="about__body" data-about-body>
+        {ABOUT.paragraphs.map((p) => <p>{p}</p>)}
+      </div>
+
+      <dl class="about__stats">
+        <div class="about__stat">
+          <dt class="about__label t-mono">
+            <Stars rating={WORKANA.rating} size={13} class="about__stars" />
+            <a class="about__link" href={WORKANA.url} target="_blank" rel="noopener noreferrer">
+              {metrics.ratingLabel.replace('{n}', String(WORKANA.reviews))}
+              <span class="visually-hidden">(abre en una pestaña nueva)</span>
+            </a>
+          </dt>
+          <dd class="about__value">
+            <span class="about__num">
+              <span aria-hidden="true"><span data-count={WORKANA.rating} data-decimals="1">{ratingText}</span>/5</span>
+              <span class="visually-hidden">{ratingText} de 5</span>
+            </span>
+          </dd>
+        </div>
+        <div class="about__stat">
+          <dt class="about__label t-mono">{metrics.repeatLabel}</dt>
+          <dd class="about__value">
+            <span class="about__num"><span data-count={WORKANA.repeatClients}>{WORKANA.repeatClients}</span></span>
+          </dd>
+        </div>
+        <div class="about__stat">
+          <dt class="about__label t-mono">{metrics.years.label}</dt>
+          <dd class="about__value">
+            <span class="about__num">
+              {metrics.years.prefix}<span data-count={metrics.years.value}>{metrics.years.value}</span>
+            </span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about {
+    padding-block: clamp(96px, 14svh, 160px) clamp(64px, 9svh, 110px);
+  }
+
+  .about__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gap);
+    max-width: calc(1280px + 2 * var(--margin)); /* 1280 px de contenido */
+  }
+
+  /* Composición ----------------------------------------------------------------
+     Alto según el viewport (el conjunto nunca pasa de ~70svh) y, si la columna no alcanza,
+     según su ancho: las tres piezas + dos huecos (8 % de --w) entran siempre.
+     A 1440×900 el objetivo es 220 × 520 / 220 × 320 / ⌀ 220. */
+  .about__comp-wrap {
+    grid-column: 1 / 6;
+    align-self: start;
+    position: sticky;
+    top: 120px;
+    container-type: inline-size;
+  }
+
+  .about__comp {
+    --w: min(clamp(120px, 24.4svh, 260px), calc(100cqi / 3.16));
+    --gap-comp: calc(var(--w) * 0.08);
+    display: flex;
+    align-items: flex-end;
+    gap: var(--gap-comp);
+  }
+
+  .about__pill {
+    position: relative;
+    flex: none;
+    width: var(--w);
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: rgba(20, 22, 26, 0.08);
+  }
+
+  .about__pill--tall {
+    height: calc(var(--w) * 2.364); /* 520 / 220 */
+  }
+
+  .about__pill--short {
+    height: calc(var(--w) * 1.455); /* 320 / 220 */
+    background: var(--hueso);
+  }
+
+  /* Texto que se escribe solo (src/scripts/about.ts). La pastilla mide ~164 px de ancho: la
+     línea más larga ("  a los 13", con la sangría) son 10 caracteres, así que la letra va a
+     clamp(15px, 1.25vw, 19px) pero nunca más grande de lo que entra (en móvil baja a ~12 px). */
+  .about__typer {
+    --pad: min(28px, calc(var(--w) * 0.17));
+    display: flex;
+    align-items: center;
+    padding-inline: var(--pad);
+    color: var(--tinta);
+  }
+
+  .about__typer-box {
+    position: relative;
+    width: 100%;
+    font-size: min(clamp(15px, 1.25vw, 19px), calc((var(--w) - 2 * var(--pad)) / 5.9));
+    line-height: 1.6;
+    text-align: left;
+  }
+
+  .about__typer-ghost {
+    visibility: hidden;
+  }
+
+  .about__typer-live {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Cada frase en su renglón; si corta, sigue con sangría después del "> " */
+  .about__typer-box :global(.about__typer-line) {
+    display: block;
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .about__typer-cursor {
+      animation: typer-blink 1s steps(1) infinite;
+    }
+  }
+
+  @keyframes typer-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* Alta: la foto entera de alto (cover), centrada en la cara; queda aire sobre el pelo */
+  .about__pill--tall img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0%;
+  }
+
+  .about__dot {
+    flex: none;
+    width: var(--w);
+    height: var(--w);
+    border-radius: 50%;
+    background: var(--tomate);
+  }
+
+  /* Texto -------------------------------------------------------------------- */
+  .about__text {
+    grid-column: 6 / 13;
+  }
+
+  .about__title {
+    margin-bottom: 40px;
+    font-size: clamp(64px, 8vw, 128px);
+    font-weight: 800;
+    letter-spacing: var(--tracking-tight);
+    word-spacing: 0.1em;
+    line-height: var(--lh-title);
+  }
+
+  .about__body {
+    display: grid;
+    gap: 1.2em;
+    font-size: clamp(19px, 1.65vw, 26px);
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+  }
+
+  .about__body p {
+    max-width: 58ch;
+  }
+
+  /* Métricas: tres columnas iguales, centradas y alineadas arriba; una línea fina arriba y
+     separadores verticales entre columnas, sin cajas. Con subgrid, los números quedan en la misma
+     línea y las etiquetas empiezan a la misma altura. Las estrellas son la primera línea de la
+     primera etiqueta. */
+  .about__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    align-items: start;
+    row-gap: 14px;
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--linea);
+    text-align: center;
+  }
+
+  .about__stat {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 14px;
+    align-items: start;
+    justify-items: center;
+    padding-inline: 12px;
+  }
+
+  .about__stat + .about__stat {
+    border-left: 1px solid var(--linea);
+  }
+
+  .about__stat > dt {
+    grid-row: 2; /* en el HTML va primero la etiqueta (dt); se ve debajo del número */
+  }
+
+  .about__value {
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .about__num {
+    font-weight: 800;
+    font-size: clamp(48px, 4.8vw, 76px);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .about__label {
+    max-width: 18ch;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--humo-oscuro);
+  }
+
+  .about__label :global(.about__stars) {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 6px;
+    color: var(--tomate);
+  }
+
+  .about__link {
+    color: var(--tinta);
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .about__link:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  /* Móvil: fotos arriba en fila (sin sticky), después el texto ---------------------- */
+  @media (max-width: 767px) {
+    .about__comp-wrap,
+    .about__text {
+      grid-column: 1 / -1;
+    }
+
+    .about__comp-wrap {
+      position: static;
+    }
+
+    /* La pastilla alta mide como mucho 38svh */
+    .about__comp {
+      --w: min(calc(38svh / 2.364), calc(100cqi / 3.16));
+    }
+
+    .about__text {
+      margin-top: 40px;
+    }
+
+    .about__title {
+      margin-bottom: 28px;
+    }
+
+    /* Las tres siguen en una fila, compactas y centradas */
+    .about__stats {
+      margin-top: 40px;
+      padding-top: 18px;
+    }
+
+    .about__stat {
+      padding-inline: 6px;
+    }
+
+    .about__num {
+      font-size: clamp(34px, 10vw, 44px);
+    }
+
+    .about__label {
+      font-size: 11px;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/about';
+</script>
