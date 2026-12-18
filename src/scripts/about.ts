@@ -103,7 +103,6 @@ function initAbout(): void {
   const photos = gsap.utils.toArray<HTMLElement>('[data-about-photo]', section);
   const dot = section.querySelector<HTMLElement>('[data-about-dot]');
   const body = section.querySelector<HTMLElement>('[data-about-body]');
-  const counters = gsap.utils.toArray<HTMLElement>('[data-count]', section);
   const typer = section.querySelector<HTMLElement>('[data-typer]');
 
   const mm = gsap.matchMedia();
@@ -156,39 +155,12 @@ function initAbout(): void {
       }
     }
 
-    // Contadores ------------------------------------------------------------------
-    const finals = counters.map((el) => el.textContent ?? '');
-    counters.forEach((el, i) => {
-      const target = Number(el.dataset['count'] ?? el.textContent ?? 0);
-      const decimals = Number(el.dataset['decimals'] ?? 0);
-      const format = (value: number) =>
-        value.toLocaleString('es-AR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-      const state = { value: 0 };
-      el.textContent = format(0);
-      gsap.to(state, {
-        value: target,
-        duration: 1.2,
-        ease: 'power2.out',
-        ...(decimals ? {} : { snap: { value: 1 } }),
-        scrollTrigger: { trigger: el, start: 'top 90%', once: true },
-        onUpdate: () => {
-          el.textContent = format(state.value);
-        },
-        onComplete: () => {
-          el.textContent = finals[i] ?? format(target);
-        },
-      });
-    });
-
     // Texto que se escribe solo en la segunda pastilla -----------------------------------
     const stopTyper = typer ? initTyper(typer) : null;
 
     return () => {
       split?.revert();
       stopTyper?.();
-      counters.forEach((el, i) => {
-        el.textContent = finals[i] ?? el.textContent;
-      });
     };
   });
 }

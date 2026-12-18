@@ -4,12 +4,10 @@
  * tomate, alineados por la base con huecos iguales). La alta es mi foto (cara y busto); la baja,
  * color hueso, tiene un texto mono que se escribe solo en bucle ("> empecé a los 13", "> no paré").
  * La composición arranca a la altura del título y queda sticky mientras avanza el texto, que se
- * ilumina palabra por palabra con el scroll. Debajo, en escritorio, tres métricas iguales y
- * centradas, con separadores verticales (la primera, la calificación en Workana, con sus
- * estrellas); en celular, las mismas cifras como una frase con destacados en píldora.
+ * ilumina palabra por palabra con el scroll. Debajo, las cifras como una frase con destacados
+ * en píldora (calificación de Workana, años, plazo de la landing) y el enlace a las calificaciones.
  * Animación en src/scripts/about.ts.
  */
-import Stars from './Stars.astro';
 import { ABOUT } from '../data/site';
 import { WORKANA } from '../data/workana';
 import { TYPES } from '../data/budget';
@@ -80,42 +78,7 @@ const sentences = ABOUT.phrase.map((sentence) =>
         {ABOUT.paragraphs.map((p) => <p>{p}</p>)}
       </div>
 
-      <dl class="about__stats">
-        <div class="about__stat">
-          <dt class="about__label t-mono">
-            <Stars rating={WORKANA.rating} size={13} class="about__stars" />
-            <a class="about__link" href={WORKANA.url} target="_blank" rel="noopener noreferrer">
-              {metrics.ratingLabel.replace('{n}', String(WORKANA.reviews))}
-              <span class="visually-hidden">(abre en una pestaña nueva)</span>
-            </a>
-          </dt>
-          <dd class="about__value">
-            <span class="about__num">
-              <span aria-hidden="true"><span data-count={WORKANA.rating} data-decimals="1">{ratingText}</span>/5</span>
-              <span class="visually-hidden">{ratingText} de 5</span>
-            </span>
-          </dd>
-        </div>
-        <div class="about__stat">
-          <dt class="about__label t-mono">{metrics.daysLabel}</dt>
-          <dd class="about__value">
-            <span class="about__num">
-              <span aria-hidden="true">{daysMin}–{daysMax}</span>
-              <span class="visually-hidden">{daysMin} a {daysMax}</span>
-            </span>
-          </dd>
-        </div>
-        <div class="about__stat">
-          <dt class="about__label t-mono">{metrics.years.label}</dt>
-          <dd class="about__value">
-            <span class="about__num">
-              {metrics.years.prefix}<span data-count={metrics.years.value}>{metrics.years.value}</span>
-            </span>
-          </dd>
-        </div>
-      </dl>
-
-      {/* Celular: las métricas como frase (sin conteo animado) */}
+      {/* Las cifras como frase (sin conteo animado) */}
       <div class="about__phrase-wrap">
         <p class="about__phrase">
           {
@@ -280,78 +243,19 @@ const sentences = ABOUT.phrase.map((sentence) =>
     max-width: 58ch;
   }
 
-  /* Métricas: tres columnas iguales, centradas y alineadas arriba; una línea fina arriba y
-     separadores verticales entre columnas, sin cajas. Con subgrid, los números quedan en la misma
-     línea y las etiquetas empiezan a la misma altura. Las estrellas son la primera línea de la
-     primera etiqueta. */
-  .about__stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: auto auto;
-    align-items: start;
-    row-gap: 14px;
-    margin-top: 56px;
-    padding-top: 24px;
-    border-top: 1px solid var(--linea);
-    text-align: center;
-  }
-
-  .about__stat {
-    display: grid;
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-    row-gap: 14px;
-    align-items: start;
-    justify-items: center;
-    padding-inline: 12px;
-  }
-
-  .about__stat + .about__stat {
-    border-left: 1px solid var(--linea);
-  }
-
-  .about__stat > dt {
-    grid-row: 2; /* en el HTML va primero la etiqueta (dt); se ve debajo del número */
-  }
-
-  .about__value {
-    grid-row: 1;
-    margin: 0;
-  }
-
-  .about__num {
-    font-weight: 800;
-    font-size: clamp(48px, 4.8vw, 76px);
-    letter-spacing: -0.04em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .about__label {
-    max-width: 18ch;
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--humo-oscuro);
-  }
-
-  .about__label :global(.about__stars) {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 6px;
-    color: var(--tomate);
-  }
-
-  /* Frase de celular ---------------------------------------------------------------
-     Una oración por línea; los destacados son píldoras que no se parten. Con interlineado
-     1.4 y sin padding vertical, las píldoras de una línea no tocan las de la siguiente. */
+  /* Frase con las cifras ------------------------------------------------------------
+     Una oración por línea; los destacados son píldoras que no se parten. Sin padding vertical,
+     las píldoras de una línea no tocan las de la siguiente. En escritorio va 56 px debajo del
+     último párrafo; el botón queda último en la columna, así su base coincide con la de las
+     fotos (sticky) al terminar de bajar. */
   .about__phrase-wrap {
-    display: none;
+    margin-top: 56px;
   }
 
   .about__phrase {
-    font-size: 23px;
+    font-size: clamp(26px, 2.2vw, 34px);
     font-weight: 500;
-    line-height: 1.4;
+    line-height: 1.5;
     letter-spacing: -0.02em;
     color: var(--tinta);
     text-wrap: pretty;
@@ -382,25 +286,13 @@ const sentences = ABOUT.phrase.map((sentence) =>
     --btn-fg: var(--tinta);
     --btn-fg-hover: var(--hueso);
     --btn-bg-hover: var(--tinta);
-    margin-top: 28px;
+    margin-top: 32px;
     font-size: 13px;
   }
 
-  .about__link {
-    color: var(--tinta);
-    text-decoration: none;
-  }
-
-  @media (hover: hover) {
-    .about__link:hover {
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-  }
-
-  /* Móvil: título → texto → fotos con forma de logo → estadísticas --------------------
+  /* Móvil: título → texto → fotos con forma de logo → frase --------------------------
      .about__text se disuelve (display: contents) para intercalar las fotos entre el texto y
-     las estadísticas sin duplicar marcado. */
+     la frase sin duplicar marcado. */
   @media (max-width: 767px) {
     /* Con el padding superior de Testimonios: a lo sumo 80 px hasta su título */
     .about {
@@ -413,8 +305,7 @@ const sentences = ABOUT.phrase.map((sentence) =>
 
     .about__title,
     .about__body,
-    .about__comp-wrap,
-    .about__stats {
+    .about__comp-wrap {
       grid-column: 1 / -1;
     }
 
@@ -433,25 +324,24 @@ const sentences = ABOUT.phrase.map((sentence) =>
       margin-top: 40px;
     }
 
-    .about__stats {
-      order: 4;
-    }
-
     /* La pastilla alta mide como mucho 38svh */
     .about__comp {
       --w: min(calc(38svh / 2.364), calc(100cqi / 3.16));
     }
 
-    /* Las métricas se reemplazan por la frase */
-    .about__stats {
-      display: none;
-    }
-
     .about__phrase-wrap {
-      display: block;
       order: 4;
       grid-column: 1 / -1;
       margin-top: 40px;
+    }
+
+    .about__phrase {
+      font-size: 23px;
+      line-height: 1.4;
+    }
+
+    .about__cta {
+      margin-top: 28px;
     }
   }
 </style>

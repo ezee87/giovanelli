@@ -72,16 +72,14 @@ export const ABOUT = {
     'Para mí una web no es un folleto: es la primera conversación con tu cliente. Mi trabajo es que valga la pena tenerla.',
   ],
   /**
-   * Métricas: la calificación sale de src/data/workana.ts y el plazo de la landing de
-   * src/data/budget.ts (TYPES.landing.days).
+   * Cifras de la frase: la calificación sale de src/data/workana.ts y el plazo de la landing de
+   * src/data/budget.ts (TYPES.landing.days); acá solo los años haciendo webs.
    */
   metrics: {
-    ratingLabel: '{n} calificaciones de clientes en Workana ↗',
-    daysLabel: 'días hábiles hasta tu landing',
-    years: { value: 5, prefix: '+', label: 'años haciendo webs' },
+    years: { value: 5 },
   },
   /**
-   * Celular: las métricas como frase, una oración por línea. Las {claves} son los destacados
+   * Las cifras como frase, una oración por línea. Las {claves} son los destacados
    * (píldoras): {rating} = "5/5", {years} = "5 años", {days} = "5 a 10 días".
    */
   phrase: [
