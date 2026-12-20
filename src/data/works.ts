@@ -35,7 +35,7 @@ export const WORKS: Work[] = [
     name: 'Panthera Group',
     category: 'Consultoría comercial',
     line: 'Sitio para una consultora de sistemas comerciales para expertos y coaches.',
-    url: 'https://pantheramktgroup.com/',
+    url: 'https://panthera-five.vercel.app/',
     rowH: 230,
     pad: 0,
     strip: 'D1 M1 D2 M2',
