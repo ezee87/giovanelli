@@ -4,7 +4,7 @@
  * La lógica (abrir/cerrar, foco, Esc, scroll) está en src/scripts/nav.ts.
  */
 import LogoMark from './LogoMark.astro';
-import { NAV, CONTACT, SITE, ABOUT } from '../data/site';
+import { NAV, CONTACT, SITE, ABOUT, WORKANA_MODE } from '../data/site';
 ---
 
 <div class="nav-backdrop" data-nav-backdrop aria-hidden="true"></div>
@@ -48,6 +48,7 @@ import { NAV, CONTACT, SITE, ABOUT } from '../data/site';
         }
       </ul>
 
+      {!WORKANA_MODE && (
       <div class="nav__actions">
         <a class="nav__btn nav__btn--outline" href={CONTACT.instagram.href} target="_blank" rel="noopener noreferrer" data-nav-item>
           Instagram {CONTACT.instagram.label}
@@ -59,10 +60,12 @@ import { NAV, CONTACT, SITE, ABOUT } from '../data/site';
           <a class="nav__btn nav__btn--fill" href="#presupuesto" data-nav-link data-nav-item>Pedir presupuesto</a>
         </div>
       </div>
+      )}
     </nav>
   </div>
 </header>
 
+{!WORKANA_MODE && (
 <a class="nav-chip" href={CONTACT.whatsapp.href} target="_blank" rel="noopener noreferrer" aria-label="Escribime por WhatsApp">
   <img
     class="nav-chip__img"
@@ -75,6 +78,7 @@ import { NAV, CONTACT, SITE, ABOUT } from '../data/site';
   />
   <span class="nav-chip__text t-mono">Escribime</span>
 </a>
+)}
 
 <style>
   /* Fondo que oscurece la página con el menú abierto -------------------------- */

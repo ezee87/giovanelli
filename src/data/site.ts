@@ -17,21 +17,25 @@ export const SITE = {
   founder: 'Ezequiel Miceli',
 } as const;
 
-const WHATSAPP_NUMBER = '5492284574707';
+/** Versión para Workana (PUBLIC_WORKANA_MODE=1): sin WhatsApp, email, Instagram, formulario ni presupuesto. */
+export const WORKANA_MODE = import.meta.env.PUBLIC_WORKANA_MODE === '1';
+
+const WHATSAPP_NUMBER = WORKANA_MODE ? '' : '5492284574707';
+const EMAIL = WORKANA_MODE ? '' : 'miceliezequiel01@gmail.com';
 
 export const CONTACT = {
   whatsapp: {
-    label: '+54 9 2284 57-4707',
+    label: WORKANA_MODE ? '' : '+54 9 2284 57-4707',
     number: WHATSAPP_NUMBER,
-    href: `https://wa.me/${WHATSAPP_NUMBER}?text=Hola%20Giovanelli%20Studio%21%20Quiero%20consultar%20por%20una%20web%20para%20mi%20negocio.`,
+    href: WORKANA_MODE ? '' : `https://wa.me/${WHATSAPP_NUMBER}?text=Hola%20Giovanelli%20Studio%21%20Quiero%20consultar%20por%20una%20web%20para%20mi%20negocio.`,
   },
   instagram: {
-    label: '@giovanelli_studio',
-    href: 'https://www.instagram.com/giovanelli_studio',
+    label: WORKANA_MODE ? '' : '@giovanelli_studio',
+    href: WORKANA_MODE ? '' : 'https://www.instagram.com/giovanelli_studio',
   },
   email: {
-    label: 'miceliezequiel01@gmail.com',
-    href: 'mailto:miceliezequiel01@gmail.com',
+    label: EMAIL,
+    href: WORKANA_MODE ? '' : `mailto:${EMAIL}`,
   },
 } as const;
 
@@ -39,13 +43,17 @@ export const CONTACT = {
 export const whatsappLink = (message: string): string =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
-export const NAV = [
+const NAV_ALL = [
   { label: 'Trabajos', href: '#trabajos' },
   { label: 'Sobre mí', href: '#sobre-mi' },
   { label: 'Proceso', href: '#proceso' },
   { label: 'Presupuesto', href: '#presupuesto' },
   { label: 'Contacto', href: '#contacto' },
 ] as const;
+
+export const NAV = WORKANA_MODE
+  ? NAV_ALL.filter((item) => item.href !== '#presupuesto' && item.href !== '#contacto')
+  : NAV_ALL;
 
 export const HERO = {
   label: 'Esto es Giovanelli Studio',
@@ -139,7 +147,7 @@ export const CONTACT_TEXT = {
   success: { title: 'Recibido.', text: 'Te escribimos en un máximo de 48 horas hábiles.' },
   /** Vuelve a mostrar el formulario vacío. */
   again: 'Enviar otra consulta',
-  error: 'No pudimos enviarlo. Escribinos por WhatsApp o a miceliezequiel01@gmail.com.',
+  error: `No pudimos enviarlo. Escribinos por WhatsApp o a ${EMAIL}.`,
   /** El mismo texto de error, partido para poner los links. */
   errorParts: { before: 'No pudimos enviarlo. Escribinos por', whatsapp: 'WhatsApp', middle: 'o a', after: '.' },
   subject: 'Nuevo contacto desde Giovanelli Studio',

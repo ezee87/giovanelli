@@ -5,7 +5,7 @@
  * "Email +" abre el correo y además copia la dirección ("( copiado )" 2 s, encima del enlace, sin mover nada).
  * En móvil: los tres enlaces en una fila / línea / © + reloj / bajada. El reloj y la copia: src/scripts/footer.ts.
  */
-import { CONTACT, SITE, FOOTER } from '../data/site';
+import { CONTACT, SITE, FOOTER, WORKANA_MODE } from '../data/site';
 
 const year = new Date().getFullYear();
 ---
@@ -19,6 +19,7 @@ const year = new Date().getFullYear();
         <span class="visually-hidden">{FOOTER.clockLabel}: </span>
         <span aria-hidden="true">[ <span class="footer__dot">●</span> </span><time data-clock>--:--:--</time><span aria-hidden="true"> ]</span>
       </p>
+      {!WORKANA_MODE && (
       <ul class="footer__links">
         <li><a class="footer__link" href={CONTACT.instagram.href} target="_blank" rel="noopener noreferrer">Instagram +</a></li>
         <li>
@@ -30,6 +31,7 @@ const year = new Date().getFullYear();
         </li>
         <li><a class="footer__link" href={CONTACT.whatsapp.href} target="_blank" rel="noopener noreferrer">WhatsApp +</a></li>
       </ul>
+      )}
     </div>
   </div>
 </footer>

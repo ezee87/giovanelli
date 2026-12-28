@@ -8,6 +8,7 @@ import Process from '../components/Process.astro';
 import Budget from '../components/Budget.astro';
 import Contact from '../components/Contact.astro';
 import Footer from '../components/Footer.astro';
+import { WORKANA_MODE } from '../data/site';
 ---
 
 <Base>
@@ -16,7 +17,7 @@ import Footer from '../components/Footer.astro';
   <About />
   <Testimonials />
   <Process />
-  <Budget />
-  <Contact />
+  {!WORKANA_MODE && <Budget />}
+  {!WORKANA_MODE && <Contact />}
   <Footer slot="footer" />
 </Base>

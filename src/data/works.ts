@@ -11,6 +11,8 @@
  *   Las miniaturas de la fila abierta muestran primero esas y después el resto.
  */
 
+import { WORKANA_MODE } from './site';
+
 export interface Work {
   slug: string;
   name: string;
@@ -29,7 +31,7 @@ export interface Work {
   strip: string;
 }
 
-export const WORKS: Work[] = [
+const ALL_WORKS: Work[] = [
   {
     slug: 'panthera',
     name: 'Panthera Group',
@@ -132,6 +134,9 @@ export const WORKS: Work[] = [
     strip: 'D1 M1 D2',
   },
 ];
+
+/** En la versión para Workana no va Planifica tus redes (su landing tiene contacto y enlaces de compra). */
+export const WORKS: Work[] = WORKANA_MODE ? ALL_WORKS.filter((w) => w.slug !== 'planifica') : ALL_WORKS;
 
 export const workMedia = (slug: string) => ({
   /** Recorrido completo del sitio (visor de la fila abierta). */
